@@ -1,4 +1,4 @@
-// SDR FM Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
+// SDR Radio Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 //
 // Traduceri. Cheile sunt textele în română (limba în care e scris codul), ca la ShareWatch;
 // T('text {0}', x) întoarce traducerea în limba curentă, cu {0}, {1}… înlocuite.
@@ -64,7 +64,7 @@ const EN = {
   'Niciun post salvat. Acordează un post și apasă „Salvează”.': 'No saved stations. Tune to a station and press "Save".',
   'Șterge': 'Delete',
   'Nu există posturi salvate de exportat.': 'There are no saved stations to export.',
-  'posturi-sdr-fm-{0}.json': 'stations-sdr-fm-{0}.json',
+  'posturi-sdr-radio-{0}.json': 'stations-sdr-radio-{0}.json',
   'Exportate {0} posturi în {1}.': 'Exported {0} stations to {1}.',
   'Fișierul nu este un JSON valid.': 'The file is not valid JSON.',
   'Fișierul nu conține o listă de posturi.': 'The file does not contain a list of stations.',

@@ -1,4 +1,4 @@
-# SDR FM Player – Chrome extension
+# SDR Radio Player – Chrome extension
 
 [Română](README.ro.md)
 

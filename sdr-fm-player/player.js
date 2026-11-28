@@ -1,10 +1,10 @@
-// SDR FM Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
+// SDR Radio Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 import { RtlSdr, RTL_GAINS } from './rtlsdr.js';
 import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.7.1';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -129,7 +129,7 @@ function updateDabUI() {
   $('rdsBadge').classList.toggle('on', d.sync === 'locked' && d.fic > 0.5);
   $('tpBadge').classList.remove('on');
   $('taBadge').classList.remove('on');
-  if (radio) {
+  if (radio || DEMO) {
     const q = Math.round((d.fic || 0) * 100);
     $('meterBar').style.width = q + '%';
     $('snrText').textContent = `FIC ${q}%`;
@@ -263,13 +263,13 @@ function renderFmPresets() {
 function exportPresets() {
   if (!cfg.presets.length) { setStatus(T('Nu există posturi salvate de exportat.')); return; }
   const data = {
-    app: 'SDR FM Player', version: 1, exported: new Date().toISOString(),
+    app: 'SDR Radio Player', version: 1, exported: new Date().toISOString(),
     presets: [...cfg.presets].sort((a, b) => a.f - b.f).map((p) => ({ mhz: +(p.f / 1e6).toFixed(3), name: p.name || '' })),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = T('posturi-sdr-fm-{0}.json', new Date().toISOString().slice(0, 10));
+  a.download = T('posturi-sdr-radio-{0}.json', new Date().toISOString().slice(0, 10));
   document.body.append(a);
   a.click();
   a.remove();
@@ -1020,6 +1020,18 @@ function demoConfig() {
     { f: 96.7e6, name: 'Orion FM' }, { f: 98.6e6, name: 'Vega Radio' }, { f: 101.3e6, name: 'Lumina FM' },
     { f: 103.8e6, name: 'Info Radio 24' }, { f: 106.5e6, name: 'Radio Pixel' },
   ];
+  // DAB+: ansambluri și posturi fictive
+  cfg.mode = q.get('mode') === 'dab' ? 'dab' : 'fm';
+  cfg.dabChannel = '12C';
+  cfg.dabSid = 0xd1e5;
+  const s12 = (sid, label, br) => ({ ch: '12C', sid, label, ens: 'Demo Mux 1', br, plus: true });
+  const s11 = (sid, label, br, plus = true) => ({ ch: '11B', sid, label, ens: 'Demo Mux 2', br, plus });
+  cfg.dabList = [
+    s12(0xd1a1, 'Radio Aurora', 96), s12(0xd1b2, 'Delta FM', 80), s12(0xd1c3, 'Nova Jazz', 64),
+    s12(0xd1d4, 'Orion News', 48), s12(0xd1e5, 'Vega Radio', 128),
+    s11(0xd2a1, 'Lumina FM', 96), s11(0xd2b2, 'Info Radio 24', 64), s11(0xd2c3, 'Radio Pixel', 72),
+    s11(0xd2d4, 'Classic Demo', 128, false),
+  ];
 }
 
 function startDemo() {
@@ -1029,18 +1041,33 @@ function startDemo() {
   $('devInfo').textContent = info;
   $('btnStop').disabled = false;
   $('btnRtl').classList.add('active');
-  const rate = 2048000, N = 2048, center = cfg.freq + OFFSET.rtl;
+  const dabMode = isDab();
+  const rate = 2048000, N = 2048, center = dabMode ? DAB_FREQ[cfg.dabChannel] * 1e6 : cfg.freq + OFFSET.rtl;
   tuneSeq = 1;
   seqCenter.set(1, center);
   const peaks = [[cfg.freq, 44], [cfg.freq + 400000, 30], [cfg.freq + 900000, 24], [cfg.freq - 600000, 20]];
+  if (dabMode) {
+    const services = cfg.dabList.filter((x) => x.ch === cfg.dabChannel)
+      .map((x) => ({ sid: x.sid, label: x.label, dabPlus: x.plus, mp2: !x.plus, bitrate: x.br }));
+    onWorkerMsg({ data: { type: 'dab', sync: 'locked', quality: 0.9, fic: 1, ensemble: 'Demo Mux 1', eid: 0xd100, services,
+      selected: cfg.dabSid, playing: true, stats: { aus: 1, fmt: { dac: 1, sbr: 1, stereo: 1, ps: 0 } } } });
+  }
   const rt = T('Acum: Artist Demo – Melodie Demo');
   let t = 0;
+  const ripple = Float32Array.from({ length: N }, (_, k) => 2.2 * Math.sin(k / 23) + 1.6 * Math.sin(k / 7.3 + 1) + (Math.random() - 0.5) * 2);
   const frame = () => {
     t++;
     const db = new Float32Array(N);
     for (let k = 0; k < N; k++) {
       const f = center + ((k - N / 2) * rate) / N;
       let v = -78 + Math.random() * 3.5;
+      if (dabMode) {
+        // bloc OFDM DAB de 1,536 MHz: plat, cu margini abrupte și ondulații mici
+        const d = Math.abs(f - center);
+        const edge = 1 / (1 + Math.exp((d - 770000) / 9000));
+        db[k] = v + edge * (36 + ripple[k] + (Math.random() - 0.5) * 4);
+        continue;
+      }
       for (const [fc, a] of peaks) {
         const d = (f - fc) / 85000;
         const mod = 1 + 0.08 * Math.sin(t * 0.07 + fc / 1e5) + 0.05 * (Math.random() - 0.5);
@@ -1049,10 +1076,11 @@ function startDemo() {
       db[k] = v;
     }
     onWorkerMsg({ data: { type: 'spectrum', db, rate, seq: 1, stereo: true,
-      rds: { synced: true, pi: 0xC0DE, ps: 'VEGA FM ', rt, pty: 10, tp: true, ta: false, ct: '28.11.2026 18:30' } } });
+      rds: dabMode ? undefined : { synced: true, pi: 0xC0DE, ps: 'VEGA FM ', rt, pty: 10, tp: true, ta: false, ct: '28.11.2026 18:30' } } });
   };
   // textul de stare întâi: schimbarea lui poate redimensiona canvas-ul, iar asta ar șterge waterfall-ul
-  setStatus(T('{0} · {1} MS/s · demodulare la {2} kHz · audio {3} Hz', info, '2.048', '256.0', 48000), 'ok');
+  if (dabMode) setStatus(T('{0} · DAB+ · {1} MS/s · audio {2} Hz', info, '2.048', 48000), 'ok');
+  else setStatus(T('{0} · {1} MS/s · demodulare la {2} kHz · audio {3} Hz', info, '2.048', '256.0', 48000), 'ok');
   const fill = () => { resizeCanvases(); for (let i = 0; i < 500; i++) frame(); };
   fill();
   if (new URLSearchParams(location.search).has('static')) {
@@ -1088,7 +1116,7 @@ function startDemo() {
   kind = null;
   window.__sdrDebug = { onWorkerMsg, seqCenter, state: () => ({ dab, mode: cfg.mode, hwFreq, tuneSeq }) }; // pentru depanare din consolă
   $('appVersion').textContent = APP_VERSION;
-  document.title = `SDR FM Player ${APP_VERSION}`;
+  document.title = `SDR Radio Player ${APP_VERSION}`;
   if (IS_EXT) document.body.classList.add('is-ext');
   else if ('serviceWorker' in navigator) {
     // Când se instalează o versiune nouă a aplicației: reîncarcă (sau anunță, dacă un dispozitiv e conectat).

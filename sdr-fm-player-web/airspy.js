@@ -1,4 +1,4 @@
-// SDR FM Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
+// SDR Radio Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 //
 // Driver WebUSB pentru Airspy R2 / Airspy Mini (protocolul libairspy).
 // Codurile comenzilor USB și tabelele de câștig „linearity” provin din libairspy

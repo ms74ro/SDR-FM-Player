@@ -1,4 +1,4 @@
-// SDR FM Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
+// SDR Radio Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 // Click pe iconiță: deschide playerul într-o fereastră proprie (implicit) sau într-un tab,
 // după setarea „Deschide în tab” din player. Dacă e deja deschis, îl aduce în față.
 chrome.action.onClicked.addListener(async () => {

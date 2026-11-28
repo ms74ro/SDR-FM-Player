@@ -40,9 +40,9 @@ $html = $html.Replace('  <link rel="stylesheet" href="player.css">', $head + '  
 
 $manifest = @'
 {
-  "name": "SDR FM Player",
-  "short_name": "SDR FM",
-  "description": "Stereo FM radio with RDS in the browser, using an RTL-SDR or Airspy over WebUSB.",
+  "name": "SDR Radio Player",
+  "short_name": "SDR Radio",
+  "description": "FM (RDS) and DAB+ radio in the browser, using an RTL-SDR or Airspy over WebUSB.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

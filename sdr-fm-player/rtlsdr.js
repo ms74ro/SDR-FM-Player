@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // Driver WebUSB pentru RTL2832U + tunerele Rafael Micro R820T / R820T2 / R828D
-// (inclusiv RTL-SDR Blog V3 și V4), parte din SDR FM Player.
+// (inclusiv RTL-SDR Blog V3 și V4), parte din SDR Radio Player.
 //
 // Port în JavaScript al logicii din librtlsdr și tuner_r82xx.c:
 //   Copyright (C) 2012-2014 by Steve Markgraf <steve@steve-m.de>

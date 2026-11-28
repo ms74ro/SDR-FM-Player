@@ -1,4 +1,8 @@
 {
-  "appName": { "message": "SDR FM Player" },
-  "appDesc": { "message": "Radio FM stereo cu RDS, direct în Chrome, cu RTL-SDR sau Airspy prin WebUSB. Spectru, waterfall, căutare automată și posturi salvate." }
+  "appName": {
+    "message": "SDR Radio Player"
+  },
+  "appDesc": {
+    "message": "Radio FM cu RDS și radio digital DAB+, direct în Chrome, cu RTL-SDR sau Airspy prin WebUSB. Spectru, waterfall, căutare automată și posturi salvate."
+  }
 }

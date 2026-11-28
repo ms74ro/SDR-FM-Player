@@ -1,7 +1,11 @@
-# SDR FM Player – Changelog
+# SDR Radio Player – Changelog
 
-All notable changes to SDR FM Player are listed here, newest first.
+All notable changes to SDR Radio Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-fm-player/player.js` and in `sdr-fm-player/manifest.json` (`build-web.ps1` checks that they match).
+
+## 0.7.1
+- Renamed to **SDR Radio Player**, since it now plays DAB+ as well as FM (interface, window title, extension and web app names, exported file name `stations-sdr-radio-….json`). Saved settings and stations are kept.
+- Demo mode for DAB+ (`?demo&mode=dab`) with fictitious ensembles and stations; new FM and DAB+ screenshots in both languages.
 
 ## 0.7.0
 - **DAB+ reception** (Band III, channels 5A–13F) with RTL-SDR and Airspy: FM / DAB+ switch, channel selector, channel scan, list of DAB+ stations (ensemble, bitrate), service and ensemble labels, FIC quality indicator, stereo indicator.

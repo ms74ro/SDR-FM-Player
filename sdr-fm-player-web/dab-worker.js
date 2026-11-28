@@ -1,4 +1,4 @@
-// SDR FM Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
+// SDR Radio Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 //
 // Receptor DAB+ (ETSI EN 300 401, modul I) scris de la zero în JavaScript:
 // sincronizare OFDM -> FFT -> DQPSK -> dezintercalare în frecvență -> FIC (Viterbi, CRC, FIG)

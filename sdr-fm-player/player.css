@@ -106,7 +106,7 @@ main {
   padding: 0;
 }
 .freq:focus { color: #fff; }
-.unit { color: var(--muted); font-size: 18px; }
+.unit { color: var(--muted); font-size: 18px; white-space: nowrap; }
 .badges { display: flex; gap: 5px; }
 .badge.warn.on { color: var(--err); border-color: var(--err); box-shadow: 0 0 8px #ff6b6b55; }
 .ps {

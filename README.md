@@ -1,8 +1,8 @@
-# SDR FM Player
+# SDR Radio Player
 
 [Română](README.ro.md)
 
-Current version: **0.7.0** – see [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.7.1** – see [CHANGELOG.md](CHANGELOG.md).
 
 Stereo FM radio with RDS and **DAB+** digital radio, right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
 over WebUSB. All processing (FM demodulation, stereo and RDS decoding, spectrum) runs locally in the browser – there is
@@ -10,9 +10,11 @@ nothing else to install.
 
 **Web app:** https://ms74ro.github.io/SDR-FM-Player/
 
-![SDR FM Player – spectrum, waterfall, RDS and saved stations (demo data)](docs/screenshot-en.png)
+| FM with RDS | DAB+ |
+|---|---|
+| ![SDR Radio Player – FM: spectrum, waterfall, RDS and saved stations (demo data)](docs/screenshot-en.png) | ![SDR Radio Player – DAB+: ensemble, station list and the DAB block in the spectrum (demo data)](docs/screenshot-dab-en.png) |
 
-*Screenshot with demo data (fictitious stations): open the player with `?demo` to see it, e.g. https://ms74ro.github.io/SDR-FM-Player/?demo*
+*Screenshots with demo data (fictitious stations): open the player with `?demo` (FM) or `?demo&mode=dab` (DAB+), e.g. https://ms74ro.github.io/SDR-FM-Player/?demo&mode=dab*
 
 The interface is available in English and Romanian (automatic from the browser language, or chosen in the player).
 
