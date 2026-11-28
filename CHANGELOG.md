@@ -3,6 +3,10 @@
 All notable changes to SDR FM Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-fm-player/player.js` and in `sdr-fm-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.5.4
+- Mouse wheel on the Volume and Gain rows: volume ±5% (±1% with Shift), gain one step; ignored while AGC is on.
+- Volume shown as a percentage next to the slider ("mut" when muted).
+
 ## 0.5.3
 - Slightly lighter theme (background, panels, spectrum and waterfall); copyright line easier to read.
 - Extension: the "Open in tab" option is now a left/right toggle switch.

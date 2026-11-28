@@ -141,6 +141,8 @@ main {
 .controls .ctl { grid-column: 1 / -1; }
 .ctl { display: grid; grid-template-columns: 64px 1fr 76px; align-items: center; gap: 10px; }
 .ctl .val { font: 12px Consolas, monospace; color: var(--muted); text-align: right; }
+.ctl.vol { grid-template-columns: 64px 1fr 38px 28px; }
+.ctl.vol .btn { padding: 4px 0; }
 .chk { display: flex; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
 .sel { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 12px; min-width: 0; }
 .sel select, .sel input { width: 100%; font-size: 13px; }

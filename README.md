@@ -1,6 +1,6 @@
 # SDR FM Player
 
-Versiunea curentă: **0.5.3** – vezi [CHANGELOG.md](CHANGELOG.md).
+Versiunea curentă: **0.5.4** – vezi [CHANGELOG.md](CHANGELOG.md).
 
 Radio FM stereo cu RDS, direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
 prin WebUSB. Spectru, waterfall, căutare automată, posturi salvate.

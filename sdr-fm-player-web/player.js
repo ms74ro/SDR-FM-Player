@@ -3,7 +3,7 @@ import { RtlSdr, RTL_GAINS } from './rtlsdr.js';
 import { Airspy } from './airspy.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.5.3';
+export const APP_VERSION = '0.5.4';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -114,10 +114,25 @@ function updateGainUI() {
 }
 
 function applyVolume() {
+  $('muteBtn').textContent = cfg.muted ? '🔇' : '🔊';
+  $('volumeText').textContent = cfg.muted ? 'mut' : `${Math.round(cfg.volume * 100)}%`;
   if (!gainNode) return;
   const v = cfg.muted || seekState ? 0 : cfg.volume * cfg.volume;
   gainNode.gain.setTargetAtTime(v, ctx.currentTime, 0.03);
-  $('muteBtn').textContent = cfg.muted ? '🔇' : '🔊';
+}
+
+// Rotița mouse-ului pe un rând cu slider: un pas în sus/jos, ca și cum ar fi tras sliderul.
+function wheelSlider(row, input, stepFn) {
+  row.addEventListener('wheel', (e) => {
+    if (input.disabled) return;
+    e.preventDefault();
+    const dir = e.deltaY < 0 ? 1 : -1;
+    const step = stepFn(e);
+    const v = Math.min(+input.max, Math.max(+input.min, +input.value + dir * step));
+    if (v === +input.value) return;
+    input.value = Math.round(v * 1000) / 1000;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, { passive: false });
 }
 
 function renderPresets() {
@@ -548,6 +563,9 @@ function bindUI() {
   $('volume').value = cfg.volume;
   $('volume').oninput = (e) => { cfg.volume = +e.target.value; cfg.muted = false; applyVolume(); saveCfg(); };
   $('muteBtn').onclick = (e) => { e.preventDefault(); cfg.muted = !cfg.muted; applyVolume(); saveCfg(); };
+  wheelSlider($('volumeRow'), $('volume'), (e) => (e.shiftKey ? 0.01 : 0.05));
+  wheelSlider($('gainRow'), $('gain'), () => 1);
+  applyVolume();
 
   $('gain').oninput = (e) => {
     if (kind === 'airspy') cfg.airspyGain = +e.target.value; else cfg.rtlGainIdx = +e.target.value;

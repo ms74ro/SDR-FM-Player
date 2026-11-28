@@ -36,6 +36,7 @@ Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorul
 - Câștig manual sau AGC, corecție ppm (RTL-SDR)
 - Benzi: 87.5–108 MHz, 76–95 MHz (Japonia), 65.8–74 MHz (OIRT)
 - Taste: ← / → pas, Shift+← / Shift+→ căutare, M = mut
+- Rotița mouse-ului: pe frecvență/spectru schimbă postul, pe Volum ±5% (Shift: ±1%), pe Câștig un pas
 
 ## Detalii tehnice
 
