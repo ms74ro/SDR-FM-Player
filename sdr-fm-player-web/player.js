@@ -1,0 +1,608 @@
+import { RtlSdr, RTL_GAINS } from './rtlsdr.js';
+import { Airspy } from './airspy.js';
+
+const $ = (id) => document.getElementById(id);
+const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
+
+const BANDS = {
+  eu: [87.5e6, 108e6],
+  jp: [76e6, 95e6],
+  oirt: [65.8e6, 74e6],
+};
+const OFFSET = { rtl: 250000, airspy: 0 }; // RTL: acord decalat ca să evităm vârful DC
+const FREQ_MIN = 24e6, FREQ_MAX = 1700e6;
+const SEEK_SNR = 12; // dB
+const PTY_NAMES = ['', 'Știri', 'Actualități', 'Informații', 'Sport', 'Educație', 'Teatru', 'Cultură', 'Știință',
+  'Divertisment', 'Muzică pop', 'Muzică rock', 'Muzică ușoară', 'Clasică ușoară', 'Muzică clasică', 'Altă muzică',
+  'Meteo', 'Finanțe', 'Copii', 'Social', 'Religie', 'Emisiuni interactive', 'Călătorii', 'Timp liber', 'Jazz',
+  'Country', 'Muzică națională', 'Oldies', 'Folk', 'Documentar', 'Test alarmă', 'ALARMĂ'];
+
+const cfg = {
+  freq: 100.0e6, volume: 0.8, muted: false, stereo: true, deemph: 50, step: 100000,
+  band: 'eu', ppm: 0, invert: false,
+  rtlAuto: false, rtlGainIdx: 16, airspyAuto: false, airspyGain: 12,
+  presets: [],
+  openInTab: false, win: null,
+};
+
+// ---------------- stare runtime ----------------
+let radio = null, kind = null, worker = null;
+let ctx = null, node = null, gainNode = null;
+let hwFreq = null, tuneChain = Promise.resolve(), tuneSeq = 0;
+const seqCenter = new Map();
+let lastSpec = null, specWaiters = [], floorS = null;
+let seekState = null;
+let rds = null;
+
+// ---------------- persistență ----------------
+async function loadCfg() {
+  try {
+    const r = await chrome.storage.local.get('cfg');
+    if (r && r.cfg) Object.assign(cfg, r.cfg);
+  } catch (e) {
+    try { Object.assign(cfg, JSON.parse(localStorage.getItem('cfg') || '{}')); } catch (e2) { /* ignore */ }
+  }
+}
+let saveTimer = 0;
+function saveCfg() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { chrome.storage.local.set({ cfg }); } catch (e) { localStorage.setItem('cfg', JSON.stringify(cfg)); }
+  }, 300);
+}
+
+// ---------------- UI helpers ----------------
+function setStatus(msg, cls = '') {
+  const s = $('status');
+  s.textContent = msg;
+  s.className = 'status ' + cls;
+}
+
+function explain(e) {
+  const msg = (e && e.message) || String(e);
+  if (/transfer error/i.test(msg)) {
+    return msg + ' — Dispozitivul nu a răspuns la o comandă USB. Scoate stick-ul din port, reintrodu-l și reconectează. ' +
+      'Dacă eroarea persistă, reinstalează driverul WinUSB cu Zadig pe „Bulk-In, Interface (Interface 0)”.';
+  }
+  if ((e && (e.name === 'SecurityError' || e.name === 'NetworkError')) || /access denied|claim|unable to open/i.test(msg)) {
+    return msg + ' — Pe Windows dispozitivul trebuie să folosească driverul WinUSB (instalat cu Zadig). ' +
+      'Închide și alte programe SDR (SDR#, SDR++, SDR Console) care țin dispozitivul ocupat.';
+  }
+  return msg;
+}
+
+function fmtMHz(f) { return (f / 1e6).toFixed(f % 100000 === 0 ? 1 : 2); }
+
+function updateFreqDisplay() {
+  const inp = $('freqInput');
+  if (document.activeElement !== inp) inp.value = (cfg.freq / 1e6).toFixed(2);
+  updateRdsUI();
+  for (const el of document.querySelectorAll('.chip')) el.classList.toggle('current', +el.dataset.f === cfg.freq);
+}
+
+function updateRdsUI() {
+  const r = rds || {};
+  const p = cfg.presets.find((x) => Math.abs(x.f - cfg.freq) < 1000);
+  const ps = $('psText');
+  if (r.ps && r.ps.trim()) { ps.textContent = r.ps; ps.classList.remove('preset'); }
+  else { ps.textContent = p && p.name ? p.name : ' '; ps.classList.add('preset'); }
+  $('rtText').textContent = r.rt || ' ';
+  $('rtText').title = r.rt || '';
+  $('ptyText').textContent = r.pty > 0 ? PTY_NAMES[r.pty] : '';
+  $('ctText').textContent = r.ct ? '🕒 ' + r.ct : '';
+  $('piText').textContent = r.pi != null ? 'PI ' + r.pi.toString(16).toUpperCase().padStart(4, '0') : '';
+  $('rdsBadge').classList.toggle('on', !!r.synced);
+  $('tpBadge').classList.toggle('on', !!(r.synced && r.tp));
+  $('taBadge').classList.toggle('on', !!(r.synced && r.tp && r.ta));
+}
+
+function updateGainUI() {
+  const g = $('gain'), auto = $('gainAuto');
+  if (kind === 'airspy') {
+    g.max = 21; g.value = cfg.airspyGain; auto.checked = cfg.airspyAuto;
+    $('gainText').textContent = cfg.airspyAuto ? 'auto' : `${cfg.airspyGain}/21`;
+  } else {
+    g.max = RTL_GAINS.length - 1; g.value = cfg.rtlGainIdx; auto.checked = cfg.rtlAuto;
+    $('gainText').textContent = cfg.rtlAuto ? 'auto' : `${(RTL_GAINS[cfg.rtlGainIdx] / 10).toFixed(1)} dB`;
+  }
+  g.disabled = auto.checked;
+}
+
+function applyVolume() {
+  if (!gainNode) return;
+  const v = cfg.muted || seekState ? 0 : cfg.volume * cfg.volume;
+  gainNode.gain.setTargetAtTime(v, ctx.currentTime, 0.03);
+  $('muteBtn').textContent = cfg.muted ? '🔇' : '🔊';
+}
+
+function renderPresets() {
+  const list = $('presetList');
+  list.textContent = '';
+  if (!cfg.presets.length) {
+    const s = document.createElement('span');
+    s.className = 'empty';
+    s.textContent = 'Niciun post salvat. Acordează un post și apasă „Salvează”.';
+    list.append(s);
+    return;
+  }
+  for (const p of [...cfg.presets].sort((a, b) => a.f - b.f)) {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.dataset.f = p.f;
+    const b = document.createElement('b');
+    b.textContent = fmtMHz(p.f);
+    chip.append(b);
+    if (p.name) { const s = document.createElement('span'); s.textContent = p.name; chip.append(s); }
+    const x = document.createElement('button');
+    x.className = 'x'; x.title = 'Șterge'; x.textContent = '×';
+    x.onclick = (ev) => {
+      ev.stopPropagation();
+      cfg.presets = cfg.presets.filter((q) => q !== p);
+      saveCfg(); renderPresets();
+    };
+    chip.append(x);
+    chip.onclick = () => setFreq(p.f);
+    list.append(chip);
+  }
+  updateFreqDisplay();
+}
+
+function dspSettings() {
+  return { stereo: cfg.stereo, deemph: cfg.deemph, invert: cfg.invert };
+}
+
+// ---------------- acord ----------------
+function setFreq(f, { snap = false } = {}) {
+  if (!Number.isFinite(f)) return;
+  if (snap) f = Math.round(f / cfg.step) * cfg.step;
+  f = Math.round(Math.min(FREQ_MAX, Math.max(FREQ_MIN, f)));
+  cfg.freq = f;
+  updateFreqDisplay();
+  saveCfg();
+  return tuneHardware();
+}
+
+function tuneHardware(force = false) {
+  tuneChain = tuneChain.then(async () => {
+    if (!radio) return;
+    const f = cfg.freq;
+    if (f === hwFreq && !force) return;
+    force = false;
+    const center = f + OFFSET[kind];
+    const res = await radio.setFrequency(center);
+    if (res && res.locked === false) setStatus(`Atenție: PLL-ul tunerului nu s-a sincronizat la ${fmtMHz(f)} MHz — tunerul nu e acordat corect.`, 'err');
+    hwFreq = f;
+    tuneSeq++;
+    rds = null;
+    updateRdsUI();
+    seqCenter.set(tuneSeq, center);
+    if (seqCenter.size > 20) seqCenter.delete(seqCenter.keys().next().value);
+    if (worker) worker.postMessage({ type: 'tune', seq: tuneSeq });
+  }).catch((e) => setStatus('Eroare la acord: ' + explain(e), 'err'));
+  return tuneChain;
+}
+
+function nextSpectrum() {
+  return new Promise((res) => {
+    const w = { seq: tuneSeq, res };
+    specWaiters.push(w);
+    setTimeout(() => { specWaiters = specWaiters.filter((x) => x !== w); res(null); }, 2500);
+  });
+}
+
+// ---------------- analiză spectru ----------------
+function specMedian(db) {
+  const N = db.length, a = Math.floor(N * 0.1), b = Math.floor(N * 0.9);
+  const arr = Array.from(db.subarray(a, b)).sort((x, y) => x - y);
+  return arr[arr.length >> 1];
+}
+
+function powAt(spec, f, bw) {
+  const N = spec.db.length, bin = spec.rate / N;
+  const c = (f - spec.center) / bin + N / 2;
+  const a = Math.round(c - bw / bin), b = Math.round(c + bw / bin);
+  if (a < 0 || b >= N) return null;
+  let s = 0;
+  for (let k = a; k <= b; k++) s += Math.pow(10, spec.db[k] / 10);
+  return 10 * Math.log10(s / (b - a + 1));
+}
+
+function isStation(spec, f) {
+  const p0 = powAt(spec, f, 50000);
+  if (p0 == null) return false;
+  if (p0 - spec.floor < SEEK_SNR) return false;
+  for (const nb of [f - cfg.step, f + cfg.step]) {
+    const pn = powAt(spec, nb, 50000);
+    if (pn != null && pn > p0 + 0.5) return false;
+  }
+  return true;
+}
+
+function visible(spec, f) {
+  const d = f - spec.center;
+  return Math.abs(d) < spec.rate * 0.4 && Math.abs(d) > 120000;
+}
+
+async function seek(dir) {
+  if (!radio) return;
+  if (seekState) { seekState.cancel = true; return; }
+  const st = (seekState = { cancel: false });
+  applyVolume();
+  setStatus('Caut posturi…');
+  const [lo, hi] = BANDS[cfg.band];
+  const step = cfg.step;
+  const K = Math.floor((hi - lo) / step);
+  let f = Math.round(cfg.freq / step) * step;
+  let found = false;
+  try {
+    for (let k = 1; k <= K && !st.cancel; k++) {
+      f += dir * step;
+      if (f > hi) f = Math.ceil(lo / step) * step;
+      if (f < lo) f = Math.floor(hi / step) * step;
+      let spec = lastSpec && lastSpec.seq === tuneSeq ? lastSpec : null;
+      if (!spec || !visible(spec, f)) {
+        await setFreq(f);
+        spec = await nextSpectrum();
+        if (st.cancel || !spec) break;
+      }
+      if (isStation(spec, f)) { await setFreq(f); found = true; break; }
+    }
+  } finally {
+    seekState = null;
+    applyVolume();
+    setStatus(found ? `Post găsit: ${fmtMHz(cfg.freq)} MHz` : (st.cancel ? 'Căutare oprită.' : 'Niciun post găsit.'), found ? 'ok' : '');
+  }
+}
+
+// ---------------- desen spectru / waterfall ----------------
+const specCv = $('spectrum'), wfCv = $('waterfall');
+const COLORMAP = (() => {
+  const stops = [[0, 0, 0, 0], [0.2, 10, 20, 90], [0.4, 0, 120, 200], [0.6, 40, 210, 160], [0.8, 255, 200, 40], [1, 255, 60, 30]];
+  const lut = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    let j = 0;
+    while (j < stops.length - 2 && t > stops[j + 1][0]) j++;
+    const [t0, r0, g0, b0] = stops[j], [t1, r1, g1, b1] = stops[j + 1];
+    const u = (t - t0) / (t1 - t0);
+    lut[i * 3] = r0 + (r1 - r0) * u; lut[i * 3 + 1] = g0 + (g1 - g0) * u; lut[i * 3 + 2] = b0 + (b1 - b0) * u;
+  }
+  return lut;
+})();
+let wfRow = null;
+
+function resizeCanvases() {
+  for (const cv of [specCv, wfCv]) {
+    const r = cv.getBoundingClientRect();
+    const w = Math.max(100, Math.round(r.width * devicePixelRatio));
+    const h = Math.max(50, Math.round(r.height * devicePixelRatio));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  }
+}
+
+function drawSpectrum(spec) {
+  resizeCanvases();
+  const W = specCv.width, H = specCv.height, g = specCv.getContext('2d');
+  const db = spec.db, N = db.length, dpr = devicePixelRatio;
+  const col = new Float32Array(W);
+  for (let x = 0; x < W; x++) {
+    const a = Math.floor((x * N) / W), b = Math.max(a + 1, Math.floor(((x + 1) * N) / W));
+    let m = -300;
+    for (let k = a; k < b; k++) if (db[k] > m) m = db[k];
+    col[x] = m;
+  }
+  floorS = floorS == null ? spec.floor : floorS * 0.9 + spec.floor * 0.1;
+  const lo = floorS - 10, hi = lo + 70;
+  const yOf = (v) => H - ((v - lo) / (hi - lo)) * H;
+
+  g.fillStyle = '#07090c';
+  g.fillRect(0, 0, W, H);
+
+  // grilă
+  g.strokeStyle = '#1b222b'; g.lineWidth = 1;
+  g.fillStyle = '#5d6875'; g.font = `${11 * dpr}px Consolas, monospace`;
+  for (let v = Math.ceil(lo / 10) * 10; v < hi; v += 10) {
+    const y = Math.round(yOf(v)) + 0.5;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+  }
+  const span = spec.rate, f0 = spec.center - span / 2;
+  const tick = span <= 1.2e6 ? 100000 : span <= 2.6e6 ? 200000 : 500000;
+  for (let f = Math.ceil(f0 / tick) * tick; f < f0 + span; f += tick) {
+    const x = Math.round(((f - f0) / span) * W) + 0.5;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+    g.fillText((f / 1e6).toFixed(1), x + 3 * dpr, H - 4 * dpr);
+  }
+
+  // postul acordat
+  const xs = ((cfg.freq - f0) / span) * W, bw = (100000 / span) * W;
+  g.fillStyle = '#ffb43a22';
+  g.fillRect(xs - bw, 0, 2 * bw, H);
+  g.strokeStyle = '#ffb43a'; g.beginPath(); g.moveTo(Math.round(xs) + 0.5, 0); g.lineTo(Math.round(xs) + 0.5, H); g.stroke();
+
+  // curba
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#3ad1ffaa'); grad.addColorStop(1, '#3ad1ff08');
+  g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x < W; x++) g.lineTo(x, yOf(col[x]));
+  g.lineTo(W, H); g.closePath();
+  g.fillStyle = grad; g.fill();
+  g.beginPath();
+  for (let x = 0; x < W; x++) x ? g.lineTo(x, yOf(col[x])) : g.moveTo(x, yOf(col[x]));
+  g.strokeStyle = '#3ad1ff'; g.lineWidth = dpr; g.stroke();
+
+  // waterfall
+  const wg = wfCv.getContext('2d'), WW = wfCv.width, WH = wfCv.height;
+  if (!wfRow || wfRow.width !== WW) wfRow = wg.createImageData(WW, 1);
+  wg.drawImage(wfCv, 0, 0, WW, WH - 1, 0, 1, WW, WH - 1);
+  const d = wfRow.data;
+  for (let x = 0; x < WW; x++) {
+    const v = col[Math.min(W - 1, Math.floor((x * W) / WW))];
+    const i = Math.max(0, Math.min(255, Math.round(((v - lo) / (hi - lo)) * 255))) * 3;
+    d[x * 4] = COLORMAP[i]; d[x * 4 + 1] = COLORMAP[i + 1]; d[x * 4 + 2] = COLORMAP[i + 2]; d[x * 4 + 3] = 255;
+  }
+  wg.putImageData(wfRow, 0, 0);
+}
+
+function updateMeter(spec) {
+  const p = powAt(spec, cfg.freq, 60000);
+  if (p == null) return;
+  const snr = Math.max(0, p - spec.floor);
+  $('meterBar').style.width = Math.min(100, (snr / 45) * 100) + '%';
+  $('snrText').textContent = `SNR ${snr.toFixed(0)} dB`;
+}
+
+function freqFromCanvasX(cv, clientX) {
+  if (!lastSpec) return null;
+  const r = cv.getBoundingClientRect();
+  return lastSpec.center + ((clientX - r.left) / r.width - 0.5) * lastSpec.rate;
+}
+
+// ---------------- worker ----------------
+function onWorkerMsg(e) {
+  const m = e.data;
+  if (m.type === 'info') {
+    setStatus(`${radio ? radio.info : ''} · ${(m.Fw / 1e6).toFixed(3)} MS/s · demodulare la ${(m.Fm / 1e3).toFixed(1)} kHz · audio ${ctx.sampleRate} Hz`, 'ok');
+    return;
+  }
+  if (m.type !== 'spectrum') return;
+  const center = seqCenter.get(m.seq);
+  if (center == null) return;
+  const spec = { db: m.db, rate: m.rate, center, seq: m.seq };
+  spec.floor = specMedian(m.db);
+  lastSpec = spec;
+  $('stereoBadge').classList.toggle('on', !!m.stereo);
+  if (m.rds && m.seq === tuneSeq) { rds = m.rds; updateRdsUI(); }
+  drawSpectrum(spec);
+  updateMeter(spec);
+  const ready = specWaiters.filter((w) => w.seq === m.seq);
+  specWaiters = specWaiters.filter((w) => w.seq !== m.seq);
+  for (const w of ready) w.res(spec);
+}
+
+// ---------------- conectare ----------------
+async function ensureAudio() {
+  if (!ctx) {
+    ctx = new AudioContext({ latencyHint: 'playback' });
+    await ctx.audioWorklet.addModule('audio-worklet.js');
+    node = new AudioWorkletNode(ctx, 'fm-player', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+    gainNode = ctx.createGain();
+    node.connect(gainNode).connect(ctx.destination);
+  }
+  if (ctx.state !== 'running') await ctx.resume();
+  node.port.postMessage({ flush: true });
+  applyVolume();
+}
+
+function currentGain() {
+  if (kind === 'airspy') return cfg.airspyAuto ? null : cfg.airspyGain;
+  return cfg.rtlAuto ? null : RTL_GAINS[cfg.rtlGainIdx];
+}
+
+async function connect(which) {
+  if (!navigator.usb) { setStatus('WebUSB nu este disponibil în acest browser.', 'err'); return; }
+  await disconnect();
+  const Drv = which === 'rtl' ? RtlSdr : Airspy;
+  const match = (d) => Drv.filters.some((f) => f.vendorId === d.vendorId && f.productId === d.productId);
+  let device;
+  try {
+    await ensureAudio();
+    const known = (await navigator.usb.getDevices()).filter(match);
+    device = known[0] || (await navigator.usb.requestDevice({ filters: Drv.filters }));
+  } catch (e) {
+    setStatus(e.name === 'NotFoundError' ? 'Niciun dispozitiv selectat.' : explain(e), e.name === 'NotFoundError' ? '' : 'err');
+    return;
+  }
+
+  try {
+    setStatus('Se inițializează dispozitivul…');
+    kind = which;
+    document.body.classList.remove('kind-rtl', 'kind-airspy');
+    document.body.classList.add('kind-' + which);
+    radio = new Drv(device);
+    await radio.open();
+    const { inRate } = await radio.configure();
+
+    worker = new Worker('dsp-worker.js');
+    worker.onmessage = onWorkerMsg;
+    worker.onerror = (e) => setStatus('Eroare DSP: ' + e.message, 'err');
+    const ch = new MessageChannel();
+    node.port.postMessage({ port: ch.port2 }, [ch.port2]);
+    worker.postMessage({ type: 'audioPort', port: ch.port1 }, [ch.port1]);
+    worker.postMessage({ type: 'config', kind, inRate, audioRate: ctx.sampleRate, shift: OFFSET[kind], settings: dspSettings() });
+
+    if (kind === 'rtl' && cfg.ppm) await radio.setPpm(cfg.ppm);
+    await radio.setGain(currentGain());
+    hwFreq = null;
+    await tuneHardware(true);
+
+    const r = radio;
+    await radio.startStream(
+      (buf) => { if (worker && radio === r) worker.postMessage({ type: 'data', buf }, [buf]); },
+      (err) => { if (radio === r) { setStatus('Flux USB întrerupt: ' + explain(err), 'err'); disconnect(false); } },
+    );
+    $('devInfo').textContent = radio.info;
+    if (radio.warning) setTimeout(() => setStatus('Atenție: ' + radio.warning, 'err'), 1500);
+    $('btnStop').disabled = false;
+    $('btnRtl').classList.toggle('active', kind === 'rtl');
+    $('btnAirspy').classList.toggle('active', kind === 'airspy');
+    updateGainUI();
+  } catch (e) {
+    console.error(e);
+    const step = radio && radio.step
+      ? ` [pas: ${radio.step}; dispozitiv: ${radio.dev.manufacturerName || '?'} / ${radio.dev.productName || '?'}]` : '';
+    const msg = explain(e);
+    await disconnect(false);
+    setStatus('Eroare' + step + ': ' + msg, 'err');
+  }
+}
+
+async function disconnect(resetStatus = true) {
+  const r = radio;
+  radio = null;
+  if (seekState) seekState.cancel = true;
+  if (worker) { worker.terminate(); worker = null; }
+  if (r) await r.close();
+  if (node) node.port.postMessage({ flush: true });
+  hwFreq = null; lastSpec = null; rds = null;
+  updateRdsUI();
+  $('btnStop').disabled = true;
+  $('btnRtl').classList.remove('active');
+  $('btnAirspy').classList.remove('active');
+  $('devInfo').textContent = 'Nicio sursă conectată';
+  $('stereoBadge').classList.remove('on');
+  $('meterBar').style.width = '0';
+  $('snrText').textContent = '— dB';
+  if (resetStatus) setStatus('Oprit.');
+}
+
+// ---------------- evenimente ----------------
+function bindUI() {
+  $('btnRtl').onclick = () => connect('rtl');
+  $('btnAirspy').onclick = () => connect('airspy');
+  $('btnStop').onclick = () => disconnect();
+
+  $('stepUp').onclick = () => setFreq(cfg.freq + cfg.step, { snap: true });
+  $('stepDown').onclick = () => setFreq(cfg.freq - cfg.step, { snap: true });
+  $('seekUp').onclick = () => seek(1);
+  $('seekDown').onclick = () => seek(-1);
+
+  const fi = $('freqInput');
+  fi.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      let v = parseFloat(fi.value.replace(',', '.'));
+      if (v < 2000) v *= 1e6; else if (v < 2e6) v *= 1e3;
+      fi.blur();
+      setFreq(v);
+    } else if (e.key === 'Escape') { fi.blur(); updateFreqDisplay(); }
+  });
+  fi.addEventListener('blur', updateFreqDisplay);
+  fi.addEventListener('focus', () => fi.select());
+  fi.addEventListener('wheel', (e) => { e.preventDefault(); setFreq(cfg.freq + (e.deltaY < 0 ? 1 : -1) * cfg.step, { snap: true }); }, { passive: false });
+
+  $('volume').value = cfg.volume;
+  $('volume').oninput = (e) => { cfg.volume = +e.target.value; cfg.muted = false; applyVolume(); saveCfg(); };
+  $('muteBtn').onclick = (e) => { e.preventDefault(); cfg.muted = !cfg.muted; applyVolume(); saveCfg(); };
+
+  $('gain').oninput = (e) => {
+    if (kind === 'airspy') cfg.airspyGain = +e.target.value; else cfg.rtlGainIdx = +e.target.value;
+    updateGainUI(); saveCfg();
+    if (radio) radio.setGain(currentGain()).catch((err) => setStatus(explain(err), 'err'));
+  };
+  $('gainAuto').onchange = (e) => {
+    if (kind === 'airspy') cfg.airspyAuto = e.target.checked; else cfg.rtlAuto = e.target.checked;
+    updateGainUI(); saveCfg();
+    if (radio) radio.setGain(currentGain()).catch((err) => setStatus(explain(err), 'err'));
+  };
+
+  const pushSettings = () => { saveCfg(); if (worker) worker.postMessage({ type: 'settings', settings: dspSettings() }); };
+  $('stereo').checked = cfg.stereo;
+  $('stereo').onchange = (e) => { cfg.stereo = e.target.checked; pushSettings(); };
+  $('deemph').value = String(cfg.deemph);
+  $('deemph').onchange = (e) => { cfg.deemph = +e.target.value; pushSettings(); };
+  $('invert').checked = cfg.invert;
+  $('invert').onchange = (e) => { cfg.invert = e.target.checked; pushSettings(); };
+  $('step').value = String(cfg.step);
+  $('step').onchange = (e) => { cfg.step = +e.target.value; saveCfg(); };
+  $('band').value = cfg.band;
+  $('band').onchange = (e) => {
+    cfg.band = e.target.value; saveCfg();
+    const [lo, hi] = BANDS[cfg.band];
+    if (cfg.freq < lo || cfg.freq > hi) setFreq(lo + 0.5e6);
+  };
+  $('ppm').value = cfg.ppm;
+  $('ppm').onchange = async (e) => {
+    cfg.ppm = Math.max(-200, Math.min(200, Math.round(+e.target.value || 0)));
+    e.target.value = cfg.ppm; saveCfg();
+    if (radio && kind === 'rtl') { await radio.setPpm(cfg.ppm); tuneHardware(true); }
+  };
+
+  $('openInTab').checked = cfg.openInTab;
+  $('openInTab').onchange = (e) => { cfg.openInTab = e.target.checked; saveCfg(); };
+
+  // ține minte dimensiunea/poziția ferestrei proprii (folosite de background.js)
+  if (IS_EXT && chrome.windows) {
+    chrome.windows.getCurrent().then((w) => {
+      if (w.type !== 'popup') return;
+      const remember = () => {
+        cfg.win = { left: window.screenX, top: window.screenY, width: window.outerWidth, height: window.outerHeight };
+        saveCfg();
+      };
+      let t = 0;
+      window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(remember, 500); });
+      setInterval(() => { if (!cfg.win || cfg.win.left !== window.screenX || cfg.win.top !== window.screenY) remember(); }, 3000);
+    }).catch(() => {});
+  }
+
+  $('savePreset').onclick = () => {
+    const existing = cfg.presets.find((p) => Math.abs(p.f - cfg.freq) < 1000);
+    const name = prompt(`Nume pentru ${fmtMHz(cfg.freq)} MHz (opțional):`,
+      (existing && existing.name) || (rds && rds.ps ? rds.ps.trim() : ''));
+    if (name === null) return;
+    if (existing) existing.name = name.trim();
+    else cfg.presets.push({ f: cfg.freq, name: name.trim() });
+    saveCfg(); renderPresets();
+  };
+
+  for (const cv of [specCv, wfCv]) {
+    cv.addEventListener('click', (e) => {
+      const f = freqFromCanvasX(cv, e.clientX);
+      if (f != null) setFreq(f, { snap: true });
+    });
+    cv.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      setFreq(cfg.freq + (e.deltaY < 0 ? 1 : -1) * cfg.step, { snap: true });
+    }, { passive: false });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox' || t.tagName === 'SELECT')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? seek(1) : setFreq(cfg.freq + cfg.step, { snap: true }); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? seek(-1) : setFreq(cfg.freq - cfg.step, { snap: true }); }
+    else if (e.key === 'm' || e.key === 'M') { cfg.muted = !cfg.muted; applyVolume(); saveCfg(); }
+  });
+
+  if (navigator.usb) {
+    navigator.usb.addEventListener('disconnect', (e) => {
+      if (radio && e.device === radio.dev) { disconnect(false); setStatus('Dispozitivul a fost deconectat.', 'err'); }
+    });
+  }
+  window.addEventListener('resize', resizeCanvases);
+  window.addEventListener('beforeunload', () => { if (radio) radio.close(); });
+}
+
+(async function main() {
+  await loadCfg();
+  kind = 'rtl';
+  document.body.classList.add('kind-rtl');
+  bindUI();
+  updateGainUI();
+  renderPresets();
+  updateFreqDisplay();
+  resizeCanvases();
+  kind = null;
+  window.__sdrDebug = { onWorkerMsg, seqCenter }; // pentru depanare din consolă
+  if (IS_EXT) document.body.classList.add('is-ext');
+  else if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!navigator.usb) setStatus('Acest browser nu suportă WebUSB. Folosește Google Chrome sau Edge pe desktop.', 'err');
+})();

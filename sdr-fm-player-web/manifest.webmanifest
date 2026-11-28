@@ -1,0 +1,16 @@
+{
+  "name": "SDR FM Player",
+  "short_name": "SDR FM",
+  "description": "Radio FM stereo cu RDS, direct în browser, cu RTL-SDR sau Airspy (WebUSB).",
+  "lang": "ro",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#161b22",
+  "icons": [
+    { "src": "icons/icon192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

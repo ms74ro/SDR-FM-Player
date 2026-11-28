@@ -1,0 +1,40 @@
+# SDR FM Player
+
+Radio FM stereo cu RDS, direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
+prin WebUSB. Spectru, waterfall, căutare automată, posturi salvate.
+
+## Structură
+
+| Folder / fișier | Ce este |
+|---|---|
+| `sdr-fm-player/` | Extensia Chrome (sursa codului – aici se fac modificările) |
+| `sdr-fm-player-web/` | Versiunea web instalabilă (PWA), **generată** din extensie |
+| `build-web.ps1` | Regenerează `sdr-fm-player-web/` după orice modificare a extensiei |
+| `.github/workflows/pages.yml` | Publică automat versiunea web pe GitHub Pages |
+
+## 1. Extensia Chrome
+
+`chrome://extensions` → *Developer mode* → *Load unpacked* → folderul `sdr-fm-player`.
+Click pe iconiță deschide playerul într-o fereastră proprie. Din player, opțiunea
+„Deschide în tab, nu în fereastră” revine la vechiul comportament.
+
+## 2. Aplicația web (PWA)
+
+Conținutul folderului `sdr-fm-player-web/` se pune pe orice server **HTTPS** (ca fișiere statice, în orice subfolder).
+Se deschide adresa în Chrome sau Edge → iconița **Instalează** din bara de adrese → aplicația apare în meniul Start,
+cu fereastră proprie, și pornește și fără internet după prima deschidere.
+
+Pe GitHub Pages se publică automat la fiecare push pe `main`.
+
+### După modificări
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build-web.ps1
+```
+
+apoi se urcă din nou `sdr-fm-player-web/` pe server (sau `git push` pentru GitHub Pages).
+
+## Driver USB (Windows)
+
+Dispozitivul trebuie să folosească driverul **WinUSB** (Zadig → *Bulk-In, Interface (Interface 0)* → WinUSB).
+Închide alte programe SDR înainte de conectare.

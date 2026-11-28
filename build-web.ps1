@@ -1,0 +1,85 @@
+﻿# Generează versiunea web instalabilă (PWA) a playerului din sursele extensiei.
+#   Sursă:      .\sdr-fm-player\        (extensia Chrome – aici se editează codul)
+#   Rezultat:   .\sdr-fm-player-web\    (se urcă pe orice server HTTPS sau pe GitHub Pages)
+# Rulare:  powershell -ExecutionPolicy Bypass -File .\build-web.ps1
+
+$ErrorActionPreference = 'Stop'
+$root = $PSScriptRoot
+$src  = Join-Path $root 'sdr-fm-player'
+$out  = Join-Path $root 'sdr-fm-player-web'
+$utf8 = New-Object System.Text.UTF8Encoding $false
+
+New-Item -ItemType Directory -Force (Join-Path $out 'icons') | Out-Null
+
+# fișiere comune, copiate neschimbate
+$shared = 'player.css', 'player.js', 'rtlsdr.js', 'airspy.js', 'dsp-worker.js', 'audio-worklet.js'
+foreach ($f in $shared) { Copy-Item (Join-Path $src $f) (Join-Path $out $f) -Force }
+Copy-Item (Join-Path $src 'icons\*.png') (Join-Path $out 'icons') -Force
+
+# index.html = player.html + manifest + culori pentru bara aplicației
+$html = [IO.File]::ReadAllText((Join-Path $src 'player.html'), $utf8)
+$head = @'
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#161b22">
+  <link rel="apple-touch-icon" href="icons/icon192.png">
+'@
+$html = $html.Replace('  <link rel="stylesheet" href="player.css">', $head + '  <link rel="stylesheet" href="player.css">')
+[IO.File]::WriteAllText((Join-Path $out 'index.html'), $html, $utf8)
+
+$manifest = @'
+{
+  "name": "SDR FM Player",
+  "short_name": "SDR FM",
+  "description": "Radio FM stereo cu RDS, direct în browser, cu RTL-SDR sau Airspy (WebUSB).",
+  "lang": "ro",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#161b22",
+  "icons": [
+    { "src": "icons/icon192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
+'@
+[IO.File]::WriteAllText((Join-Path $out 'manifest.webmanifest'), $manifest, $utf8)
+
+# versiunea cache-ului = amprenta fișierelor, ca actualizările să ajungă automat la utilizatori
+$files = Get-ChildItem $out -Recurse -File | Where-Object { $_.Name -ne 'sw.js' -and -not $_.Name.StartsWith('.') } | Sort-Object FullName
+$sha = [Security.Cryptography.SHA256]::Create()
+$ms = New-Object IO.MemoryStream
+foreach ($f in $files) { $b = [IO.File]::ReadAllBytes($f.FullName); $ms.Write($b, 0, $b.Length) }
+$ver = ([BitConverter]::ToString($sha.ComputeHash($ms.ToArray())) -replace '-', '').Substring(0, 12).ToLower()
+$assets = ($files | ForEach-Object { "  './" + ($_.FullName.Substring($out.Length + 1) -replace '\\', '/') + "'," }) -join "`n"
+
+$sw = @"
+// Service worker: păstrează aplicația în cache ca să pornească și fără internet.
+const CACHE = 'sdr-fm-$ver';
+const ASSETS = [
+  './',
+$assets
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+});
+"@
+[IO.File]::WriteAllText((Join-Path $out 'sw.js'), $sw, $utf8)
+
+# GitHub Pages: fără procesare Jekyll
+[IO.File]::WriteAllText((Join-Path $out '.nojekyll'), '', $utf8)
+
+Write-Host "Versiunea web a fost generată în $out (cache $ver)"

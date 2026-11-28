@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <title>SDR FM Player</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#161b22">
+  <link rel="apple-touch-icon" href="icons/icon192.png">  <link rel="stylesheet" href="player.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="28" height="28">
+      <span>SDR FM Player</span>
+    </div>
+    <div class="conn">
+      <button id="btnRtl" class="btn primary">Conectează RTL-SDR</button>
+      <button id="btnAirspy" class="btn primary">Conectează Airspy</button>
+      <button id="btnStop" class="btn" disabled>Oprește</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="radio">
+      <div class="display">
+        <div class="display-top">
+          <span id="devInfo" class="dev">Nicio sursă conectată</span>
+          <span class="badges">
+            <span id="taBadge" class="badge warn" title="Anunț de trafic în curs">TA</span>
+            <span id="tpBadge" class="badge" title="Post cu informații de trafic">TP</span>
+            <span id="rdsBadge" class="badge" title="Semnal RDS decodat">RDS</span>
+            <span id="stereoBadge" class="badge">STEREO</span>
+          </span>
+        </div>
+        <div class="freq-row">
+          <input id="freqInput" class="freq" type="text" inputmode="decimal" spellcheck="false" value="100.00" aria-label="Frecvență (MHz)">
+          <span class="unit">MHz</span>
+        </div>
+        <div id="psText" class="ps">&nbsp;</div>
+        <div id="rtText" class="rt">&nbsp;</div>
+        <div class="rds-info"><span id="ptyText"></span><span id="ctText"></span><span id="piText"></span></div>
+        <div class="meter-row">
+          <div class="meter"><div id="meterBar"></div></div>
+          <span id="snrText" class="snr">— dB</span>
+        </div>
+      </div>
+
+      <div class="tune">
+        <button id="seekDown" class="btn tbtn" title="Caută în jos (Shift+←)">⏮</button>
+        <button id="stepDown" class="btn tbtn" title="Pas în jos (←)">−</button>
+        <button id="stepUp" class="btn tbtn" title="Pas în sus (→)">+</button>
+        <button id="seekUp" class="btn tbtn" title="Caută în sus (Shift+→)">⏭</button>
+      </div>
+
+      <div class="controls">
+        <label class="ctl">
+          <span>Volum</span>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8">
+          <button id="muteBtn" class="btn small" title="Mut (M)">🔊</button>
+        </label>
+        <label class="ctl">
+          <span>Câștig</span>
+          <input id="gain" type="range" min="0" max="28" step="1" value="16">
+          <span id="gainText" class="val">—</span>
+        </label>
+        <label class="chk"><input id="gainAuto" type="checkbox"> AGC automat</label>
+        <label class="chk"><input id="stereo" type="checkbox" checked> Stereo</label>
+        <label class="sel">Deemfază
+          <select id="deemph">
+            <option value="50">50 µs (Europa)</option>
+            <option value="75">75 µs (SUA)</option>
+            <option value="0">oprită</option>
+          </select>
+        </label>
+        <label class="sel">Pas
+          <select id="step">
+            <option value="50000">50 kHz</option>
+            <option value="100000">100 kHz</option>
+            <option value="200000">200 kHz</option>
+          </select>
+        </label>
+        <label class="sel">Bandă
+          <select id="band">
+            <option value="eu">87.5–108 MHz</option>
+            <option value="jp">76–95 MHz (Japonia)</option>
+            <option value="oirt">65.8–74 MHz (OIRT)</option>
+          </select>
+        </label>
+        <label class="sel rtl-only">Corecție ppm
+          <input id="ppm" type="number" min="-200" max="200" step="1" value="0">
+        </label>
+        <label class="chk airspy-only"><input id="invert" type="checkbox"> Inversează spectrul</label>
+        <label class="chk ext-only" title="Se aplică la următoarea deschidere din iconița extensiei"><input id="openInTab" type="checkbox"> Deschide în tab, nu în fereastră</label>
+      </div>
+    </section>
+
+    <section class="presets">
+      <div class="presets-head">
+        <h2>Posturi salvate</h2>
+        <button id="savePreset" class="btn small">★ Salvează postul curent</button>
+      </div>
+      <div id="presetList" class="preset-list"></div>
+    </section>
+
+    <section class="scope">
+      <canvas id="spectrum"></canvas>
+      <canvas id="waterfall"></canvas>
+      <div class="scope-hint">Click pe spectru pentru acord · rotița mouse-ului schimbă frecvența</div>
+    </section>
+  </main>
+
+  <footer id="status" class="status">Conectează un RTL-SDR sau Airspy pentru a începe.</footer>
+
+  <script type="module" src="player.js"></script>
+</body>
+</html>
