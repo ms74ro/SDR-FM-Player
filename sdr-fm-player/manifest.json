@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SDR FM Player",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Radio FM stereo direct în Chrome, cu RTL-SDR sau Airspy prin WebUSB. Spectru, waterfall, căutare automată și posturi salvate.",
   "icons": {
     "16": "icons/icon16.png",

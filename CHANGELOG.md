@@ -3,6 +3,10 @@
 All notable changes to SDR FM Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-fm-player/player.js` and in `sdr-fm-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.5.3
+- Slightly lighter theme (background, panels, spectrum and waterfall); copyright line easier to read.
+- Extension: the "Open in tab" option is now a left/right toggle switch.
+
 ## 0.5.2
 - Web app: always loads the newest files when online (cache only offline) and reloads itself when a new version is published.
 - Version and copyright shown discreetly in the status bar, with a link to GitHub.

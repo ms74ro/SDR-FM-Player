@@ -3,7 +3,7 @@ import { RtlSdr, RTL_GAINS } from './rtlsdr.js';
 import { Airspy } from './airspy.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.5.2';
+export const APP_VERSION = '0.5.3';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -303,7 +303,7 @@ async function seek(dir) {
 // ---------------- desen spectru / waterfall ----------------
 const specCv = $('spectrum'), wfCv = $('waterfall');
 const COLORMAP = (() => {
-  const stops = [[0, 0, 0, 0], [0.2, 10, 20, 90], [0.4, 0, 120, 200], [0.6, 40, 210, 160], [0.8, 255, 200, 40], [1, 255, 60, 30]];
+  const stops = [[0, 18, 24, 32], [0.2, 10, 20, 90], [0.4, 0, 120, 200], [0.6, 40, 210, 160], [0.8, 255, 200, 40], [1, 255, 60, 30]];
   const lut = new Uint8ClampedArray(256 * 3);
   for (let i = 0; i < 256; i++) {
     const t = i / 255;
@@ -341,12 +341,12 @@ function drawSpectrum(spec) {
   const lo = floorS - 10, hi = lo + 70;
   const yOf = (v) => H - ((v - lo) / (hi - lo)) * H;
 
-  g.fillStyle = '#07090c';
+  g.fillStyle = '#121820';
   g.fillRect(0, 0, W, H);
 
   // grilă
-  g.strokeStyle = '#1b222b'; g.lineWidth = 1;
-  g.fillStyle = '#5d6875'; g.font = `${11 * dpr}px Consolas, monospace`;
+  g.strokeStyle = '#263040'; g.lineWidth = 1;
+  g.fillStyle = '#7f8b99'; g.font = `${11 * dpr}px Consolas, monospace`;
   for (let v = Math.ceil(lo / 10) * 10; v < hi; v += 10) {
     const y = Math.round(yOf(v)) + 0.5;
     g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();

@@ -90,7 +90,9 @@
           <input id="ppm" type="number" min="-200" max="200" step="1" value="0">
         </label>
         <label class="chk airspy-only"><input id="invert" type="checkbox"> Inversează spectrul</label>
-        <label class="chk ext-only" title="Se aplică la următoarea deschidere din iconița extensiei"><input id="openInTab" type="checkbox"> Deschide în tab, nu în fereastră</label>
+        <label class="switch-row ext-only" title="Oprit: playerul se deschide în fereastră proprie. Pornit: într-un tab. Se aplică la următorul click pe iconița extensiei.">
+          <input id="openInTab" class="switch" type="checkbox" role="switch"> Deschide în tab
+        </label>
       </div>
     </section>
 
