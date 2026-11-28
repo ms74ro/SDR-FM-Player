@@ -4,7 +4,7 @@ import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.7.3';
+export const APP_VERSION = '0.7.4';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -778,8 +778,18 @@ async function connect(which) {
   const match = (d) => Drv.filters.some((f) => f.vendorId === d.vendorId && f.productId === d.productId);
   let device;
   try {
-    await ensureAudio();
     const known = (await navigator.usb.getDevices()).filter(match);
+    // Fereastra proprie a extensiei (fără bară de adrese) nu poate afișa alegerea dispozitivului USB:
+    // prima autorizare se face într-un tab, apoi playerul merge și în fereastra proprie.
+    if (!known.length && IS_EXT && chrome.windows && chrome.tabs) {
+      const w = await chrome.windows.getCurrent().catch(() => null);
+      if (w && w.type === 'popup') {
+        await chrome.tabs.create({ url: chrome.runtime.getURL(`player.html?authorize=${which}`) });
+        window.close();
+        return;
+      }
+    }
+    await ensureAudio();
     device = known[0] || (await navigator.usb.requestDevice({ filters: Drv.filters }));
   } catch (e) {
     setStatus(e.name === 'NotFoundError' ? T('Niciun dispozitiv selectat.') : explain(e), e.name === 'NotFoundError' ? '' : 'err');
@@ -1129,6 +1139,13 @@ function startDemo() {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then((reg) => reg.update())
       .catch(() => {});
+  }
+  const auth = new URLSearchParams(location.search).get('authorize');
+  if (auth === 'rtl' || auth === 'airspy') {
+    const btn = $(auth === 'rtl' ? 'btnRtl' : 'btnAirspy');
+    btn.classList.add('pulse');
+    btn.addEventListener('click', () => btn.classList.remove('pulse'), { once: true });
+    setStatus(T('Apasă „{0}” și alege dispozitivul din lista afișată de Chrome. Permisiunea se dă o singură dată; după aceea playerul merge și în fereastra proprie.', btn.textContent), 'ok');
   }
   if (!navigator.usb) setStatus(T('Acest browser nu suportă WebUSB. Folosește Google Chrome sau Edge pe desktop.'), 'err');
   if (DEMO) startDemo();

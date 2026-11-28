@@ -3,6 +3,9 @@
 All notable changes to SDR Radio Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-radio-player/player.js` and in `sdr-radio-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.7.4
+- Extension: Chrome cannot show the USB device chooser in the player's own window (no address bar), so the connect buttons seemed to do nothing when the device was not yet authorized (e.g. after reinstalling the extension). Now the first authorization automatically opens the player in a tab, highlights the connect button and explains the step; afterwards the own window works again.
+
 ## 0.7.3
 - Default volume is now 30% (for a new installation; an already saved volume is kept).
 

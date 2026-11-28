@@ -96,6 +96,9 @@ const EN = {
 
   'Acum: Artist Demo – Melodie Demo': 'Now playing: Demo Artist – Demo Song',
 
+  'Apasă „{0}” și alege dispozitivul din lista afișată de Chrome. Permisiunea se dă o singură dată; după aceea playerul merge și în fereastra proprie.':
+    'Press "{0}" and choose the device from the list Chrome shows. The permission is given only once; after that the player also works in its own window.',
+
   // ---- DAB+ ----
   'Canal DAB': 'DAB channel',
   'Scanează canalele': 'Scan channels',

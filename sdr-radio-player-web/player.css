@@ -53,6 +53,8 @@ body {
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.primary { background: #3a301a; border-color: #6e5626; color: var(--accent); }
 .btn.active { background: var(--accent); color: #1a1200; border-color: var(--accent); }
+.btn.pulse { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 #ffb43a00; } 50% { box-shadow: 0 0 0 6px #ffb43a66; } }
 .btn.small { padding: 4px 10px; font-size: 13px; }
 
 main {
