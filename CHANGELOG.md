@@ -3,6 +3,9 @@
 All notable changes to SDR FM Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-fm-player/player.js` and in `sdr-fm-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.6.1
+- The Language selector keeps the same place for RTL-SDR and Airspy (it sits next to Band; the device-specific options – ppm correction or Invert spectrum – come after it).
+
 ## 0.6.0
 - English interface, besides Romanian: automatic from the browser language, or chosen with the new Language selector (all versions: extension and web app). Extension name/description localized too.
 - README in English (default on GitHub), Romanian in `README.ro.md`; screenshots with demo data in `docs/`.
