@@ -10,7 +10,7 @@ decoding, spectrum) runs locally in the browser. Nothing else needs to be instal
 
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and select the `sdr-fm-player` folder.
+3. Click **Load unpacked** and select the `sdr-radio-player` folder.
 4. Click the extension icon: the player opens in its own window (or in a tab, if you turn on the **Open in tab** switch in the player).
 
 ## USB driver (Windows)

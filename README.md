@@ -2,19 +2,19 @@
 
 [Română](README.ro.md)
 
-Current version: **0.7.1** – see [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.7.2** – see [CHANGELOG.md](CHANGELOG.md).
 
 Stereo FM radio with RDS and **DAB+** digital radio, right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
 over WebUSB. All processing (FM demodulation, stereo and RDS decoding, spectrum) runs locally in the browser – there is
 nothing else to install.
 
-**Web app:** https://ms74ro.github.io/SDR-FM-Player/
+**Web app:** https://ms74ro.github.io/SDR-Radio-Player/
 
 | FM with RDS | DAB+ |
 |---|---|
 | ![SDR Radio Player – FM: spectrum, waterfall, RDS and saved stations (demo data)](docs/screenshot-en.png) | ![SDR Radio Player – DAB+: ensemble, station list and the DAB block in the spectrum (demo data)](docs/screenshot-dab-en.png) |
 
-*Screenshots with demo data (fictitious stations): open the player with `?demo` (FM) or `?demo&mode=dab` (DAB+), e.g. https://ms74ro.github.io/SDR-FM-Player/?demo&mode=dab*
+*Screenshots with demo data (fictitious stations): open the player with `?demo` (FM) or `?demo&mode=dab` (DAB+), e.g. https://ms74ro.github.io/SDR-Radio-Player/?demo&mode=dab*
 
 The interface is available in English and Romanian (automatic from the browser language, or chosen in the player).
 
@@ -36,22 +36,22 @@ The interface is available in English and Romanian (automatic from the browser l
 
 | Folder / file | What it is |
 |---|---|
-| `sdr-fm-player/` | Chrome extension (the source code – make changes here) |
-| `sdr-fm-player-web/` | Installable web app (PWA), **generated** from the extension |
-| `build-web.ps1` | Regenerates `sdr-fm-player-web/` after any change to the extension |
+| `sdr-radio-player/` | Chrome extension (the source code – make changes here) |
+| `sdr-radio-player-web/` | Installable web app (PWA), **generated** from the extension |
+| `build-web.ps1` | Regenerates `sdr-radio-player-web/` after any change to the extension |
 | `.github/workflows/pages.yml` | Publishes the web app to GitHub Pages on every push to `main` |
 
 ## 1. Chrome extension
 
-`chrome://extensions` → *Developer mode* → *Load unpacked* → the `sdr-fm-player` folder.
+`chrome://extensions` → *Developer mode* → *Load unpacked* → the `sdr-radio-player` folder.
 Clicking the icon opens the player in its own window. The **Open in tab** switch in the player opens it in a tab instead.
 
 ## 2. Web app (PWA)
 
-Open https://ms74ro.github.io/SDR-FM-Player/ in Chrome or Edge and click **Install** in the address bar.
+Open https://ms74ro.github.io/SDR-Radio-Player/ in Chrome or Edge and click **Install** in the address bar.
 The app gets its own window and a Start menu entry, and it starts without internet after the first visit.
 
-To host it yourself, copy the contents of `sdr-fm-player-web/` to any **HTTPS** server (static files, any subfolder).
+To host it yourself, copy the contents of `sdr-radio-player-web/` to any **HTTPS** server (static files, any subfolder).
 
 ### After changes
 
@@ -59,7 +59,7 @@ To host it yourself, copy the contents of `sdr-fm-player-web/` to any **HTTPS** 
 powershell -ExecutionPolicy Bypass -File .\build-web.ps1
 ```
 
-then `git push` (GitHub Pages) and/or upload the contents of `sdr-fm-player-web/` to your own server again.
+then `git push` (GitHub Pages) and/or upload the contents of `sdr-radio-player-web/` to your own server again.
 
 ## USB driver (Windows)
 
@@ -91,7 +91,7 @@ module must be blacklisted.
 
 [MIT](LICENSE) © 2026 ms74ro. A Romanian translation, for information only, is in [LICENTA.md](LICENTA.md).
 
-Exception: the RTL-SDR driver (`sdr-fm-player/rtlsdr.js`) is derived from [librtlsdr](https://osmocom.org/projects/rtl-sdr)
+Exception: the RTL-SDR driver (`sdr-radio-player/rtlsdr.js`) is derived from [librtlsdr](https://osmocom.org/projects/rtl-sdr)
 and the [RTL-SDR Blog](https://github.com/rtlsdrblog/rtl-sdr-blog) driver and is distributed under
 [GPL-2.0-or-later](LICENSES/GPL-2.0.txt). The Airspy command codes and gain tables come from
 [libairspy](https://github.com/airspy/airspyone_host) (BSD-3-Clause).

@@ -1,12 +1,12 @@
 ﻿# Generează versiunea web instalabilă (PWA) a playerului din sursele extensiei.
-#   Sursă:      .\sdr-fm-player\        (extensia Chrome – aici se editează codul)
-#   Rezultat:   .\sdr-fm-player-web\    (se urcă pe orice server HTTPS sau pe GitHub Pages)
+#   Sursă:      .\sdr-radio-player\        (extensia Chrome – aici se editează codul)
+#   Rezultat:   .\sdr-radio-player-web\    (se urcă pe orice server HTTPS sau pe GitHub Pages)
 # Rulare:  powershell -ExecutionPolicy Bypass -File .\build-web.ps1
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$src  = Join-Path $root 'sdr-fm-player'
-$out  = Join-Path $root 'sdr-fm-player-web'
+$src  = Join-Path $root 'sdr-radio-player'
+$out  = Join-Path $root 'sdr-radio-player-web'
 $utf8 = New-Object System.Text.UTF8Encoding $false
 
 # versiunea trebuie să fie aceeași în manifest.json și player.js

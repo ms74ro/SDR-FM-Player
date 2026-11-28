@@ -1,10 +1,10 @@
-# Publică folderul sdr-fm-player-web pe GitHub Pages la fiecare push pe main.
+# Publică folderul sdr-radio-player-web pe GitHub Pages la fiecare push pe main.
 name: Publicare GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ['sdr-fm-player-web/**', '.github/workflows/pages.yml']
+    paths: ['sdr-radio-player-web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: sdr-fm-player-web
+          path: sdr-radio-player-web
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -14,4 +14,4 @@ SOFTWARE-UL ESTE FURNIZAT „CA ATARE”, FĂRĂ NICIO GARANȚIE, EXPRESĂ SAU I
 
 ## Excepție: driverul RTL-SDR
 
-Fișierul `sdr-fm-player/rtlsdr.js` (și copia lui din `sdr-fm-player-web/`) este derivat din [librtlsdr](https://osmocom.org/projects/rtl-sdr) și din driverul [RTL-SDR Blog](https://github.com/rtlsdrblog/rtl-sdr-blog) și este distribuit sub licența **GNU GPL versiunea 2 sau ulterioară**. Textul acesteia se află în [LICENSES/GPL-2.0.txt](LICENSES/GPL-2.0.txt). Licența MIT de mai sus se aplică restului proiectului.
+Fișierul `sdr-radio-player/rtlsdr.js` (și copia lui din `sdr-radio-player-web/`) este derivat din [librtlsdr](https://osmocom.org/projects/rtl-sdr) și din driverul [RTL-SDR Blog](https://github.com/rtlsdrblog/rtl-sdr-blog) și este distribuit sub licența **GNU GPL versiunea 2 sau ulterioară**. Textul acesteia se află în [LICENSES/GPL-2.0.txt](LICENSES/GPL-2.0.txt). Licența MIT de mai sus se aplică restului proiectului.

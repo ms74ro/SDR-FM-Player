@@ -10,7 +10,7 @@ sau **Airspy** (R2 / Mini). Comunicarea cu dispozitivul se face prin WebUSB, iar
 
 1. Deschide `chrome://extensions`.
 2. Activează **Developer mode** (dreapta sus).
-3. Apasă **Load unpacked** și alege folderul `sdr-fm-player`.
+3. Apasă **Load unpacked** și alege folderul `sdr-radio-player`.
 4. Apasă iconița extensiei: playerul se deschide într-o fereastră proprie (sau într-un tab, dacă pornești comutatorul „Deschide în tab” din player).
 
 ## Driver USB (Windows)
