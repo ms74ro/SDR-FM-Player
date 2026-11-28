@@ -166,6 +166,18 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .switch:checked::after { transform: translateX(16px); background: var(--accent); }
 .switch:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 
+.dlg {
+  max-width: 460px; padding: 20px 22px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--text); box-shadow: 0 12px 40px #0008;
+}
+.dlg::backdrop { background: #0009; }
+.dlg h3 { margin: 0 0 10px; font-size: 16px; color: var(--accent); }
+.dlg ol { margin: 8px 0 12px; padding-left: 20px; line-height: 1.6; }
+.dlg b { color: var(--accent2); font-weight: 600; }
+.dlg .note { color: var(--muted); font-size: 13px; margin: 6px 0; }
+.dlg .note.warn { color: var(--accent); }
+.dlg-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+
 body:not(.kind-rtl) .rtl-only, body:not(.kind-airspy) .airspy-only, body:not(.is-ext) .ext-only { display: none; }
 
 .presets {

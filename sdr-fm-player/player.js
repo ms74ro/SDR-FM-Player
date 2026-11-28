@@ -4,7 +4,7 @@ import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.6.1';
+export const APP_VERSION = '0.6.2';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -212,6 +212,59 @@ function importPresets(text) {
 
 function dspSettings() {
   return { stereo: cfg.stereo, deemph: cfg.deemph, invert: cfg.invert };
+}
+
+// ---------------- sunet pe boxă (Google Cast) ----------------
+// Chrome nu lasă paginile să deschidă direct „Proiectează fila”. Încercăm dialogul Cast prin
+// Presentation API (la „Surse” se poate alege „Proiectează fila”); altfel arătăm pașii.
+function showCastHelp() {
+  const en = document.documentElement.lang === 'en';
+  const menu = en ? 'Cast…' : 'Proiectează…';
+  const sources = en ? 'Sources' : 'Surse';
+  const castTab = en ? 'Cast tab' : 'Proiectează fila';
+  const body = $('castBody');
+  body.textContent = '';
+  const h = document.createElement('h3');
+  h.textContent = T('Sunet pe boxa Google Nest / Chromecast');
+  const p = document.createElement('p');
+  p.textContent = T('Chrome poate trimite sunetul playerului pe o boxă, un grup de boxe sau un televizor:');
+  const ol = document.createElement('ol');
+  const step = (html) => { const li = document.createElement('li'); li.innerHTML = html; ol.append(li); };
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  step(T('Click dreapta oriunde în player → <b>{0}</b> (sau meniul ⋮ al Chrome → <b>{0}</b>).', esc(menu)));
+  step(T('La <b>{0}</b>, alege <b>{1}</b>.', esc(sources), esc(castTab)));
+  step(T('Alege boxa sau grupul de boxe.'));
+  const n1 = document.createElement('p');
+  n1.className = 'note';
+  n1.textContent = T('Sunetul ajunge pe boxă cu 1–2 secunde întârziere. Lasă playerul deschis cât asculți.');
+  body.append(h, p, ol, n1);
+  const finish = () => $('castDlg').showModal();
+  if (IS_EXT && chrome.windows) {
+    chrome.windows.getCurrent().then((w) => {
+      if (w.type === 'popup') {
+        const n2 = document.createElement('p');
+        n2.className = 'note warn';
+        n2.textContent = T('Fereastra proprie a extensiei nu are meniul ⋮ și uneori nici opțiunea din click dreapta. Pornește comutatorul „Deschide în tab”, închide fereastra și redeschide playerul din iconiță.');
+        body.append(n2);
+      }
+      finish();
+    }).catch(finish);
+  } else finish();
+}
+
+async function openCast() {
+  if (!('PresentationRequest' in window)) { showCastHelp(); return; }
+  try {
+    const req = new PresentationRequest([new URL('cast.html', location.href).href]);
+    const conn = await req.start();
+    // s-a ales sursa „prezentare” în loc de „Proiectează fila”: o închidem și arătăm pașii
+    try { conn.terminate(); } catch (e) { /* ignorăm */ }
+    showCastHelp();
+  } catch (e) {
+    // dialog închis sau „Proiectează fila” aleasă din Surse: nu mai e nimic de făcut
+    if (e.name === 'NotAllowedError' || e.name === 'AbortError') return;
+    showCastHelp(); // API indisponibil (de ex. în extensie) sau niciun dispozitiv
+  }
 }
 
 // ---------------- acord ----------------
@@ -544,6 +597,8 @@ function bindUI() {
   $('btnRtl').onclick = () => connect('rtl');
   $('btnAirspy').onclick = () => connect('airspy');
   $('btnStop').onclick = () => disconnect();
+  $('btnCast').onclick = openCast;
+  $('castClose').onclick = () => $('castDlg').close();
 
   $('stepUp').onclick = () => setFreq(cfg.freq + cfg.step, { snap: true });
   $('stepDown').onclick = () => setFreq(cfg.freq - cfg.step, { snap: true });

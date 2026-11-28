@@ -18,6 +18,7 @@
     <div class="conn">
       <button id="btnRtl" class="btn primary">Conectează RTL-SDR</button>
       <button id="btnAirspy" class="btn primary">Conectează Airspy</button>
+      <button id="btnCast" class="btn" title="Trimite sunetul pe o boxă Google Nest sau pe Chromecast">🔊 Pe boxă</button>
       <button id="btnStop" class="btn" disabled>Oprește</button>
     </div>
   </header>
@@ -130,6 +131,11 @@
     <span id="status" class="status">Conectează un RTL-SDR sau Airspy pentru a începe.</span>
     <span class="credit">v<span id="appVersion"></span> · © 2026 <a href="https://github.com/ms74ro/SDR-FM-Player" target="_blank" rel="noopener">ms74ro</a></span>
   </footer>
+
+  <dialog id="castDlg" class="dlg" data-no-i18n>
+    <div id="castBody"></div>
+    <div class="dlg-actions"><button id="castClose" class="btn primary">OK</button></div>
+  </dialog>
 
   <script type="module" src="player.js"></script>
 </body>

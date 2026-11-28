@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Versiunea curentă: **0.6.1** – vezi [CHANGELOG.md](CHANGELOG.md).
+Versiunea curentă: **0.6.2** – vezi [CHANGELOG.md](CHANGELOG.md).
 
 Radio FM stereo cu RDS, direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
 prin WebUSB. Toată procesarea (demodulare FM, decodare stereo și RDS, spectru) rulează local, în browser – nu trebuie
@@ -27,6 +27,7 @@ Interfața este disponibilă în română și engleză (automat după limba brow
 - Benzi: 87.5–108 MHz, 76–95 MHz (Japonia), 65.8–74 MHz (OIRT)
 - Taste: ← / → pas, Shift+← / Shift+→ căutare, M = mut
 - Rotița mouse-ului: pe frecvență/spectru schimbă postul, pe Volum ±5% (Shift: ±1%), pe Câștig un pas
+- **🔊 Pe boxă**: trimite sunetul pe o boxă Google Nest, un grup de boxe sau Chromecast (*Proiectează fila* din Chrome)
 
 ## Structură
 

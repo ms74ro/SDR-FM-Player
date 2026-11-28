@@ -3,6 +3,9 @@
 All notable changes to SDR FM Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-fm-player/player.js` and in `sdr-fm-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.6.2
+- New "🔊 Cast to speaker" button: tries to open Chrome's Cast dialog (choose "Cast tab" under Sources) and otherwise shows the short steps to send the sound to a Google Nest speaker, speaker group or Chromecast.
+
 ## 0.6.1
 - The Language selector keeps the same place for RTL-SDR and Airspy (it sits next to Band; the device-specific options – ppm correction or Invert spectrum – come after it).
 
