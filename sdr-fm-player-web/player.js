@@ -147,6 +147,47 @@ function renderPresets() {
   updateFreqDisplay();
 }
 
+// ---------------- export / import posturi ----------------
+function exportPresets() {
+  if (!cfg.presets.length) { setStatus('Nu există posturi salvate de exportat.'); return; }
+  const data = {
+    app: 'SDR FM Player', version: 1, exported: new Date().toISOString(),
+    presets: [...cfg.presets].sort((a, b) => a.f - b.f).map((p) => ({ mhz: +(p.f / 1e6).toFixed(3), name: p.name || '' })),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `posturi-sdr-fm-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  setStatus(`Exportate ${data.presets.length} posturi în ${a.download}.`, 'ok');
+}
+
+// Acceptă formatul exportat de player, o listă simplă [{mhz|f|freq, name}] sau [101.4, ...].
+function importPresets(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { setStatus('Fișierul nu este un JSON valid.', 'err'); return; }
+  const list = Array.isArray(data) ? data : Array.isArray(data && data.presets) ? data.presets : null;
+  if (!list) { setStatus('Fișierul nu conține o listă de posturi.', 'err'); return; }
+  let added = 0, updated = 0, skipped = 0;
+  for (const it of list) {
+    let v = typeof it === 'number' ? it : it && (it.mhz ?? it.f ?? it.freq ?? it.frequency);
+    v = parseFloat(v);
+    if (!Number.isFinite(v)) { skipped++; continue; }
+    const f = Math.round(v < 2000 ? v * 1e6 : v < 2e6 ? v * 1e3 : v); // MHz, kHz sau Hz
+    if (f < FREQ_MIN || f > FREQ_MAX) { skipped++; continue; }
+    const name = (it && typeof it === 'object' && typeof it.name === 'string' ? it.name : '').trim().slice(0, 40);
+    const ex = cfg.presets.find((p) => Math.abs(p.f - f) < 1000);
+    if (ex) { if (name && name !== ex.name) { ex.name = name; updated++; } }
+    else { cfg.presets.push({ f, name }); added++; }
+  }
+  saveCfg();
+  renderPresets();
+  setStatus(`Import: ${added} posturi noi, ${updated} redenumite` + (skipped ? `, ${skipped} ignorate (invalide)` : '') + '.', added || updated ? 'ok' : '');
+}
+
 function dspSettings() {
   return { stereo: cfg.stereo, deemph: cfg.deemph, invert: cfg.invert };
 }
@@ -552,6 +593,14 @@ function bindUI() {
       setInterval(() => { if (!cfg.win || cfg.win.left !== window.screenX || cfg.win.top !== window.screenY) remember(); }, 3000);
     }).catch(() => {});
   }
+
+  $('exportPresets').onclick = exportPresets;
+  $('importPresets').onclick = () => $('importFile').click();
+  $('importFile').onchange = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) importPresets(await file.text());
+  };
 
   $('savePreset').onclick = () => {
     const existing = cfg.presets.find((p) => Math.abs(p.f - cfg.freq) < 1000);

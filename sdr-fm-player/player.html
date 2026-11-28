@@ -97,7 +97,12 @@
     <section class="presets">
       <div class="presets-head">
         <h2>Posturi salvate</h2>
-        <button id="savePreset" class="btn small">★ Salvează postul curent</button>
+        <div class="presets-actions">
+          <button id="importPresets" class="btn small" title="Încarcă posturi dintr-un fișier .json">⤒ Import</button>
+          <button id="exportPresets" class="btn small" title="Salvează posturile într-un fișier .json">⤓ Export</button>
+          <button id="savePreset" class="btn small">★ Salvează postul curent</button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </div>
       </div>
       <div id="presetList" class="preset-list"></div>
     </section>

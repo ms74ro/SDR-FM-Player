@@ -32,7 +32,7 @@ Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorul
   indicatori TP/TA. Numele din RDS e propus automat când salvezi postul.
 - Spectru și waterfall în timp real: click pe spectru pentru acord, rotița mouse-ului schimbă frecvența
 - Căutare automată de posturi (⏮ / ⏭, sau Shift+← / Shift+→), oprită la un nou click
-- Posturi salvate, cu nume
+- Posturi salvate, cu nume; export și import într-un fișier .json (butoanele ⤓ Export / ⤒ Import)
 - Câștig manual sau AGC, corecție ppm (RTL-SDR)
 - Benzi: 87.5–108 MHz, 76–95 MHz (Japonia), 65.8–74 MHz (OIRT)
 - Taste: ← / → pas, Shift+← / Shift+→ căutare, M = mut
