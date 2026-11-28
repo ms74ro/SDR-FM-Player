@@ -1,5 +1,5 @@
 // Service worker: păstrează aplicația în cache ca să pornească și fără internet.
-const CACHE = 'sdr-fm-1eb4ba1e8fa1';
+const CACHE = 'sdr-fm-ada562566c6f';
 const ASSETS = [
   './',
   './airspy.js',
@@ -29,7 +29,15 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
+// Rețea întâi (versiunea cea mai nouă), cache doar când nu există conexiune.
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(
+    fetch(e.request, { cache: 'no-cache' })
+      .then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
 });

@@ -652,6 +652,17 @@ function bindUI() {
   kind = null;
   window.__sdrDebug = { onWorkerMsg, seqCenter }; // pentru depanare din consolă
   if (IS_EXT) document.body.classList.add('is-ext');
-  else if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  else if ('serviceWorker' in navigator) {
+    // Când se instalează o versiune nouă a aplicației: reîncarcă (sau anunță, dacă un dispozitiv e conectat).
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) return;
+      if (radio) setStatus('Este disponibilă o versiune nouă a aplicației — oprește și reîncarcă pagina (F5).', 'ok');
+      else location.reload();
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update())
+      .catch(() => {});
+  }
   if (!navigator.usb) setStatus('Acest browser nu suportă WebUSB. Folosește Google Chrome sau Edge pe desktop.', 'err');
 })();
