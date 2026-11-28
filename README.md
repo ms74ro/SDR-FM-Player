@@ -10,7 +10,7 @@ prin WebUSB. Spectru, waterfall, căutare automată, posturi salvate.
 | `sdr-fm-player/` | Extensia Chrome (sursa codului – aici se fac modificările) |
 | `sdr-fm-player-web/` | Versiunea web instalabilă (PWA), **generată** din extensie |
 | `build-web.ps1` | Regenerează `sdr-fm-player-web/` după orice modificare a extensiei |
-| `.github/workflows/pages.yml` | Publicare pe GitHub Pages (manuală; necesită repository public sau plan plătit) |
+| `.github/workflows/pages.yml` | Publică automat versiunea web pe GitHub Pages |
 
 ## 1. Extensia Chrome
 
@@ -24,6 +24,7 @@ Conținutul folderului `sdr-fm-player-web/` se pune pe orice server **HTTPS** (c
 Se deschide adresa în Chrome sau Edge → iconița **Instalează** din bara de adrese → aplicația apare în meniul Start,
 cu fereastră proprie, și pornește și fără internet după prima deschidere.
 
+Versiune publicată: **https://ms74ro.github.io/SDR-FM-Player/** (se actualizează automat la fiecare push pe `main`).
 
 ### După modificări
 
@@ -31,7 +32,7 @@ cu fereastră proprie, și pornește și fără internet după prima deschidere.
 powershell -ExecutionPolicy Bypass -File .\build-web.ps1
 ```
 
-apoi se urcă din nou conținutul `sdr-fm-player-web/` pe server.
+apoi `git push` (GitHub Pages) și/sau se urcă din nou conținutul `sdr-fm-player-web/` pe serverul propriu.
 
 ## Driver USB (Windows)
 

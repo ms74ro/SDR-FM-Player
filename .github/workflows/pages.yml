@@ -1,9 +1,10 @@
-# Publică folderul sdr-fm-player-web pe GitHub Pages.
-# Doar manual: Pages nu e disponibil pentru repository privat pe planul gratuit.
-# Dacă repository-ul devine public, se poate readăuga declanșarea la push pe main.
+# Publică folderul sdr-fm-player-web pe GitHub Pages la fiecare push pe main.
 name: Publicare GitHub Pages
 
 on:
+  push:
+    branches: [main]
+    paths: ['sdr-fm-player-web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
