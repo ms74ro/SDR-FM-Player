@@ -152,6 +152,7 @@ export class RtlSdr {
     await d.open();
     if (!d.configuration) await d.selectConfiguration(1);
     await d.claimInterface(0);
+    try { await d.clearHalt('in', 1); } catch (e) { /* resetează canalul de date rămas dintr-o sesiune anterioară */ }
     this.step = 'primul transfer de control';
     try {
       await this.writeReg(BLOCK_USB, USB_SYSCTL, 0x09, 1);
@@ -291,11 +292,13 @@ export class RtlSdr {
     await this._serial(async () => {
       this.step = 'pornire flux';
       await this.writeReg(BLOCK_USB, USB_EPA_CTL, 0x1002, 2);
+      try { await this.dev.clearHalt('in', 1); } catch (e) { /* ignore */ }
       await this.writeReg(BLOCK_USB, USB_EPA_CTL, 0x0000, 2);
     });
     this.step = 'flux de date';
     this.running = true;
-    for (let i = 0; i < 8; i++) this._pump(onData, onError);
+    this.pumps = [];
+    for (let i = 0; i < 8; i++) this.pumps.push(this._pump(onData, onError));
   }
 
   async _pump(onData, onError) {
@@ -313,9 +316,16 @@ export class RtlSdr {
     }
   }
 
+  // Oprire curată (ca rtlsdr_close): oprește FIFO-ul, așteaptă transferurile în curs,
+  // oprește demodulatorul, eliberează interfața. Fără asta, pe Windows stick-ul putea rămâne
+  // blocat până la scoaterea din port.
   async close() {
     this.running = false;
     try { await this.writeReg(BLOCK_USB, USB_EPA_CTL, 0x1002, 2); } catch (e) { /* ignore */ }
+    if (this.pumps) await Promise.race([Promise.allSettled(this.pumps), sleep(300)]);
+    try { await this.dev.clearHalt('in', 1); } catch (e) { /* ignore */ }
+    try { await this.writeReg(BLOCK_SYS, SYS_DEMOD_CTL, 0x20, 1); } catch (e) { /* ignore */ }
+    try { await this.dev.releaseInterface(0); } catch (e) { /* ignore */ }
     try { await this.dev.close(); } catch (e) { /* ignore */ }
   }
 }
