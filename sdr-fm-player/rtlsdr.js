@@ -15,6 +15,8 @@
 // (la alegerea dumneavoastră) orice versiune ulterioară. Este distribuit FĂRĂ NICIO GARANȚIE.
 // Textul licenței: LICENSES/GPL-2.0.txt în repository sau https://www.gnu.org/licenses/
 
+import { T } from './i18n.js';
+
 const BLOCK_USB = 1;
 const BLOCK_IIC = 6;
 const USB_SYSCTL = 0x2000;
@@ -71,7 +73,7 @@ export class RtlSdr {
         await sleep(5 + 10 * i);
       }
     }
-    const e2 = new Error(`${err.message} [${what}; pas: ${this.step || '?'}]`);
+    const e2 = new Error(`${err.message} [${what}; ${T('pas')}: ${this.step || '?'}]`);
     e2.name = err.name;
     throw e2;
   }
@@ -143,7 +145,7 @@ export class RtlSdr {
       return;
     }
     this.repeater = undefined;
-    throw new Error(`Cipul RTL2832U nu a acceptat ${on ? 'deschiderea' : 'închiderea'} repeater-ului I2C.`);
+    throw new Error(on ? T('Cipul RTL2832U nu a acceptat deschiderea repeater-ului I2C.') : T('Cipul RTL2832U nu a acceptat închiderea repeater-ului I2C.'));
   }
 
   async readReg(block, addr) { return (await this.readArray(block, addr, 1))[0]; }
@@ -162,21 +164,21 @@ export class RtlSdr {
   // ---------- inițializare ----------
   async open() {
     const d = this.dev;
-    this.step = 'deschidere USB';
+    this.step = T('deschidere USB');
     await d.open();
     if (!d.configuration) await d.selectConfiguration(1);
     await d.claimInterface(0);
     try { await d.clearHalt('in', 1); } catch (e) { /* resetează canalul de date rămas dintr-o sesiune anterioară */ }
-    this.step = 'primul transfer de control';
+    this.step = T('primul transfer de control');
     try {
       await this.writeReg(BLOCK_USB, USB_SYSCTL, 0x09, 1);
     } catch (e) {
       await d.reset();
       await this.writeReg(BLOCK_USB, USB_SYSCTL, 0x09, 1);
     }
-    this.step = 'inițializare RTL2832U';
+    this.step = T('inițializare RTL2832U');
     await this._initBaseband();
-    this.step = 'detectare tuner';
+    this.step = T('detectare tuner');
     await this.setI2cRepeater(true);
 
     let chip = null;
@@ -184,20 +186,20 @@ export class RtlSdr {
     else if (await this._probe(0x74)) chip = 'R828D';
     if (!chip) {
       await this.setI2cRepeater(false);
-      throw new Error('Tuner nesuportat: extensia funcționează cu stick-uri RTL-SDR cu R820T/R820T2/R828D.');
+      throw new Error(T('Tuner nesuportat: playerul funcționează cu stick-uri RTL-SDR cu R820T/R820T2/R828D.'));
     }
     const isV4 = d.manufacturerName === 'RTLSDRBlog' && d.productName === 'Blog V4';
     const xtal = chip === 'R828D' && !isV4 ? 16000000 : RTL_XTAL;
 
     // dezactivează Zero-IF, doar intrarea ADC-I, IF 3.57 MHz, inversare spectru
-    this.step = 'configurare demodulator';
+    this.step = T('configurare demodulator');
     await this.demodWrite(1, 0xb1, 0x1a, 1);
     await this.demodWrite(0, 0x08, 0x4d, 1);
     await this._setIfFreq(3570000);
     await this.demodWrite(1, 0x15, 0x01, 1);
 
     this.tuner = new R82xx(this, chip === 'R828D' ? 0x74 : 0x34, chip, xtal, isV4);
-    this.step = `inițializare tuner ${chip}`;
+    this.step = T('inițializare tuner {0}', chip);
     await this.tuner.init();
     this.info = `${isV4 ? 'RTL-SDR Blog V4' : (d.productName || 'RTL-SDR')} · ${chip === 'R820T' ? 'R820T/T2' : 'R828D'}`;
   }
@@ -254,15 +256,15 @@ export class RtlSdr {
   // ---------- API folosit de player ----------
   configure(rate = 2048000) {
     return this._serial(async () => {
-      this.step = 'setare rată de eșantionare';
+      this.step = T('setare rată de eșantionare');
       const ratio = Math.floor((RTL_XTAL * 4194304) / rate) & 0x0ffffffc;
       const realRatio = ratio | ((ratio & 0x08000000) << 1);
       const realRate = (RTL_XTAL * 4194304) / realRatio;
-      this.step = 'filtru IF tuner';
+      this.step = T('filtru IF tuner');
       await this.setI2cRepeater(true);
       const intFreq = await this.tuner.setBandwidth(Math.round(realRate));
       await this._setIfFreq(intFreq);
-      this.step = 'setare rată de eșantionare';
+      this.step = T('setare rată de eșantionare');
       await this.demodWrite(1, 0x9f, (ratio >> 16) & 0xffff, 2);
       await this.demodWrite(1, 0xa1, ratio & 0xffff, 2);
       await this._setSampleFreqCorr(this.ppm);
@@ -278,7 +280,7 @@ export class RtlSdr {
 
   setFrequency(hz) {
     return this._serial(async () => {
-      this.step = 'acord: repeater I2C';
+      this.step = T('acord: repeater I2C');
       await this.setI2cRepeater(true);
       await this.tuner.setFreq(Math.round(hz));
       return { locked: this.tuner.locked };
@@ -288,7 +290,7 @@ export class RtlSdr {
   // gain: zecimi de dB, sau null pentru AGC
   setGain(gain) {
     return this._serial(async () => {
-      this.step = 'setare câștig';
+      this.step = T('setare câștig');
       await this.setI2cRepeater(true);
       await this.tuner.setGain(gain);
     });
@@ -304,12 +306,12 @@ export class RtlSdr {
 
   async startStream(onData, onError) {
     await this._serial(async () => {
-      this.step = 'pornire flux';
+      this.step = T('pornire flux');
       await this.writeReg(BLOCK_USB, USB_EPA_CTL, 0x1002, 2);
       try { await this.dev.clearHalt('in', 1); } catch (e) { /* ignore */ }
       await this.writeReg(BLOCK_USB, USB_EPA_CTL, 0x0000, 2);
     });
-    this.step = 'flux de date';
+    this.step = T('flux de date');
     this.running = true;
     this.pumps = [];
     for (let i = 0; i < 8; i++) this.pumps.push(this._pump(onData, onError));
@@ -398,7 +400,7 @@ class R82xx {
         return;
       } catch (e) {
         if (attempt >= 2) {
-          const err = new Error(`${e.message} (I2C ${hex(this.addr)}, reg ${hex(bytes[0])}, ${bytes.length - 1} octeți)`);
+          const err = new Error(`${e.message} ${T('(I2C {0}, reg {1}, {2} octeți)', hex(this.addr), hex(bytes[0]), bytes.length - 1)}`);
           err.name = e.name;
           throw err;
         }
@@ -427,17 +429,17 @@ class R82xx {
 
   async init() {
     const base = this.rtl.step;
-    this.rtl.step = base + ' / registre inițiale';
+    this.rtl.step = T('{0} / registre inițiale', base);
     await this.write(0x05, R82_INIT);
-    this.rtl.step = base + ' / calibrare filtru';
+    this.rtl.step = T('{0} / calibrare filtru', base);
     await this._setTvStandard();
-    this.rtl.step = base + ' / configurare LNA';
+    this.rtl.step = T('{0} / configurare LNA', base);
     try {
       await this._sysFreqSel();
     } catch (e) {
       // Setările LNA doar optimizează sensibilitatea; continuăm cu valorile implicite.
       console.warn('[R82XX] configurarea LNA a eșuat:', e);
-      this.rtl.warning = 'Configurarea LNA a tunerului a eșuat (' + e.message + '); recepția poate fi mai slabă.';
+      this.rtl.warning = T('Configurarea LNA a tunerului a eșuat ({0}); recepția poate fi mai slabă.', e.message);
       try { await this.rtl.setI2cRepeater(true); } catch (e2) { /* ignorăm */ }
     }
     this.rtl.step = base;
@@ -536,7 +538,7 @@ class R82xx {
     const vcoDiv = Math.floor((pllRef + 65536 * vcoFreq) / (2 * pllRef));
     const nint = Math.floor(vcoDiv / 65536);
     const sdm = vcoDiv % 65536;
-    if (nint > 128 / vcoPowerRef - 1) throw new Error(`Frecvență în afara domeniului tunerului (${freq} Hz)`);
+    if (nint > 128 / vcoPowerRef - 1) throw new Error(T('Frecvență în afara domeniului tunerului ({0} Hz)', freq));
     const ni = Math.floor((nint - 13) / 4);
     const si = nint - 4 * ni - 13;
     await this.writeReg(0x14, ni + (si << 6));
@@ -581,11 +583,11 @@ class R82xx {
 
   async setFreq(freq) {
     const lo = freq + this.intFreq;
-    this.rtl.step = 'acord: mux';
+    this.rtl.step = T('acord: mux');
     await this._setMux(lo);
-    this.rtl.step = 'acord: PLL';
+    this.rtl.step = T('acord: PLL');
     this.locked = await this._setPll(lo);
-    this.rtl.step = 'acord: intrare/notch';
+    this.rtl.step = T('acord: intrare/notch');
     if (this.isV4) {
       // filtre notch: oprite în banda FM/VHF-III, pornite în rest
       const openD = freq <= 2.2e6 || (freq >= 85e6 && freq <= 112e6) || (freq >= 172e6 && freq <= 242e6) ? 0x00 : 0x08;
@@ -594,9 +596,9 @@ class R82xx {
       if (band !== this.input) {
         this.input = band;
         await this.writeRegMask(0x06, band === 0 ? 0x08 : 0x00, 0x08);
-        this.rtl.step = 'acord: GPIO 5';
+        this.rtl.step = T('acord: GPIO 5');
         await this.rtl.setGpio(5, band !== 0); // comutator upconverter pe loturile noi
-        this.rtl.step = 'acord: intrare V4';
+        this.rtl.step = T('acord: intrare V4');
         await this.writeRegMask(0x05, band === 1 ? 0x40 : 0x00, 0x40);
         await this.writeRegMask(0x05, band === 2 ? 0x00 : 0x20, 0x20);
       }

@@ -38,9 +38,9 @@
           <input id="freqInput" class="freq" type="text" inputmode="decimal" spellcheck="false" value="100.00" aria-label="Frecvență (MHz)">
           <span class="unit">MHz</span>
         </div>
-        <div id="psText" class="ps">&nbsp;</div>
-        <div id="rtText" class="rt">&nbsp;</div>
-        <div class="rds-info"><span id="ptyText"></span><span id="ctText"></span><span id="piText"></span></div>
+        <div id="psText" class="ps" data-no-i18n>&nbsp;</div>
+        <div id="rtText" class="rt" data-no-i18n>&nbsp;</div>
+        <div class="rds-info" data-no-i18n><span id="ptyText"></span><span id="ctText"></span><span id="piText"></span></div>
         <div class="meter-row">
           <div class="meter"><div id="meterBar"></div></div>
           <span id="snrText" class="snr">— dB</span>
@@ -92,6 +92,13 @@
         <label class="sel rtl-only">Corecție ppm
           <input id="ppm" type="number" min="-200" max="200" step="1" value="0">
         </label>
+        <label class="sel">Limbă
+          <select id="lang">
+            <option value="auto">Automat</option>
+            <option value="ro">Română</option>
+            <option value="en">English</option>
+          </select>
+        </label>
         <label class="chk airspy-only"><input id="invert" type="checkbox"> Inversează spectrul</label>
         <label class="switch-row ext-only" title="Oprit: playerul se deschide în fereastră proprie. Pornit: într-un tab. Se aplică la următorul click pe iconița extensiei.">
           <input id="openInTab" class="switch" type="checkbox" role="switch"> Deschide în tab
@@ -109,7 +116,7 @@
           <input id="importFile" type="file" accept=".json,application/json" hidden>
         </div>
       </div>
-      <div id="presetList" class="preset-list"></div>
+      <div id="presetList" class="preset-list" data-no-i18n></div>
     </section>
 
     <section class="scope">

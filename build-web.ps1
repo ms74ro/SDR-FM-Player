@@ -24,7 +24,7 @@ foreach ($dst in $src, $out) {
 }
 
 # fișiere comune, copiate neschimbate
-$shared = 'player.css', 'player.js', 'rtlsdr.js', 'airspy.js', 'dsp-worker.js', 'audio-worklet.js'
+$shared = 'player.css', 'player.js', 'i18n.js', 'rtlsdr.js', 'airspy.js', 'dsp-worker.js', 'audio-worklet.js'
 foreach ($f in $shared) { Copy-Item (Join-Path $src $f) (Join-Path $out $f) -Force }
 Copy-Item (Join-Path $src 'icons\*.png') (Join-Path $out 'icons') -Force
 
@@ -42,8 +42,8 @@ $manifest = @'
 {
   "name": "SDR FM Player",
   "short_name": "SDR FM",
-  "description": "Radio FM stereo cu RDS, direct în browser, cu RTL-SDR sau Airspy (WebUSB).",
-  "lang": "ro",
+  "description": "Stereo FM radio with RDS in the browser, using an RTL-SDR or Airspy over WebUSB.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

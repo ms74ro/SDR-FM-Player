@@ -1,57 +1,60 @@
-# SDR FM Player – extensie Chrome
+# SDR FM Player – Chrome extension
 
-Radio FM stereo direct în Chrome, cu **RTL-SDR** (R820T/R820T2/R828D, inclusiv RTL-SDR Blog V3/V4)
-sau **Airspy** (R2 / Mini). Comunicarea cu dispozitivul se face prin WebUSB, iar toată procesarea
-(demodulare FM, decodare stereo, spectru) rulează local, în browser. Nu trebuie instalat niciun program separat.
+[Română](README.ro.md)
 
-## Instalare
+Stereo FM radio with RDS right in Chrome, using an **RTL-SDR** (R820T/R820T2/R828D, including RTL-SDR Blog V3/V4)
+or an **Airspy** (R2 / Mini). The device is accessed over WebUSB and all processing (FM demodulation, stereo and RDS
+decoding, spectrum) runs locally in the browser. Nothing else needs to be installed.
 
-1. Deschide `chrome://extensions`.
-2. Activează **Developer mode** (dreapta sus).
-3. Apasă **Load unpacked** și alege folderul `sdr-fm-player`.
-4. Apasă iconița extensiei: playerul se deschide într-o fereastră proprie (sau într-un tab, dacă bifezi „Deschide în tab” în player).
+## Installation
 
-## Driver USB (Windows)
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked** and select the `sdr-fm-player` folder.
+4. Click the extension icon: the player opens in its own window (or in a tab, if you turn on the **Open in tab** switch in the player).
 
-Chrome poate accesa dispozitivul doar dacă acesta folosește driverul **WinUSB**:
+## USB driver (Windows)
 
-- **RTL-SDR**: rulează [Zadig](https://zadig.akeo.ie/), alege *Options → List All Devices*, selectează
-  `Bulk-In, Interface (Interface 0)` și instalează **WinUSB**. Dacă SDR# sau SDR++ merg deja cu stick-ul,
-  driverul e probabil instalat.
-- **Airspy**: driverul oficial (sau Zadig → WinUSB) e suficient.
+Chrome can only use the device if it runs on the **WinUSB** driver:
 
-Închide alte programe SDR înainte de conectare: un singur program poate folosi dispozitivul la un moment dat.
+- **RTL-SDR**: run [Zadig](https://zadig.akeo.ie/), choose *Options → List All Devices*, select
+  `Bulk-In, Interface (Interface 0)` and install **WinUSB**. If SDR# or SDR++ already work with the stick,
+  the driver is most likely installed.
+- **Airspy**: the official driver (or Zadig → WinUSB) is enough.
 
-Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorului la dispozitiv, iar modulul
-`dvb_usb_rtl28xxu` trebuie pus pe blacklist.
+Close other SDR programs before connecting: only one program can use the device at a time.
 
-## Funcții
+On Linux you may need a udev rule that gives your user access to the device, and the `dvb_usb_rtl28xxu`
+module must be blacklisted.
 
-- FM mono/stereo cu PLL pe pilotul de 19 kHz, deemfază de 50 µs (Europa) sau 75 µs (SUA)
-- RDS: numele postului (PS), RadioText, tipul programului (PTY), cod PI, ora transmisă de post (CT),
-  indicatori TP/TA. Numele din RDS e propus automat când salvezi postul.
-- Spectru și waterfall în timp real: click pe spectru pentru acord, rotița mouse-ului schimbă frecvența
-- Căutare automată de posturi (⏮ / ⏭, sau Shift+← / Shift+→), oprită la un nou click
-- Posturi salvate, cu nume; export și import într-un fișier .json (butoanele ⤓ Export / ⤒ Import)
-- Câștig manual sau AGC, corecție ppm (RTL-SDR)
-- Benzi: 87.5–108 MHz, 76–95 MHz (Japonia), 65.8–74 MHz (OIRT)
-- Taste: ← / → pas, Shift+← / Shift+→ căutare, M = mut
-- Rotița mouse-ului: pe frecvență/spectru schimbă postul, pe Volum ±5% (Shift: ±1%), pe Câștig un pas
+## Features
 
-## Detalii tehnice
+- Mono/stereo FM with a PLL on the 19 kHz pilot, 50 µs (Europe) or 75 µs (USA) de-emphasis
+- RDS: station name (PS), RadioText, programme type (PTY), PI code, clock time (CT), TP/TA indicators.
+  The RDS name is suggested automatically when you save a station.
+- Live spectrum and waterfall: click the spectrum to tune, the mouse wheel changes the frequency
+- Automatic station search (⏮ / ⏭, or Shift+← / Shift+→), stopped by another click
+- Saved stations with names; export and import as a .json file (⤓ Export / ⤒ Import buttons)
+- Manual gain or AGC, ppm correction (RTL-SDR)
+- Bands: 87.5–108 MHz, 76–95 MHz (Japan), 65.8–74 MHz (OIRT)
+- Keys: ← / → step, Shift+← / Shift+→ search, M = mute
+- Mouse wheel: on the frequency/spectrum changes station, on Volume ±5% (Shift: ±1%), on Gain one step
+- Interface in English and Romanian (automatic from the browser language, or from the Language selector)
 
-| Dispozitiv | Rată USB | Bandă afișată | Demodulare |
+## Technical details
+
+| Device | USB rate | Displayed band | Demodulation |
 |---|---|---|---|
 | RTL-SDR | 2.048 MS/s IQ (u8) | 2.048 MHz | 256 kHz |
-| Airspy Mini | 6 MS/s real (12 biți) → 3 MS/s IQ | 3 MHz | 375 kHz |
-| Airspy R2 | 5 MS/s real (12 biți) → 2.5 MS/s IQ | 2.5 MHz | 312.5 kHz |
+| Airspy Mini | 6 MS/s real (12-bit) → 3 MS/s IQ | 3 MHz | 375 kHz |
+| Airspy R2 | 5 MS/s real (12-bit) → 2.5 MS/s IQ | 2.5 MHz | 312.5 kHz |
 
-- La RTL-SDR, acordul e decalat cu 250 kHz ca vârful DC să nu cadă peste post.
-- Dacă la Airspy spectrul apare în oglindă (posturile sunt pe partea greșită), bifează „Inversează spectrul”.
-- Fișiere: `rtlsdr.js` / `airspy.js` (drivere WebUSB), `dsp-worker.js` (DSP), `audio-worklet.js` (redare audio),
-  `player.*` (interfața).
+- On the RTL-SDR the tuner is offset by 250 kHz so the DC spike does not land on the station.
+- If the Airspy spectrum appears mirrored (stations on the wrong side), tick **Invert spectrum**.
+- Files: `rtlsdr.js` / `airspy.js` (WebUSB drivers), `dsp-worker.js` (DSP), `audio-worklet.js` (audio output),
+  `i18n.js` (translations), `player.*` (user interface).
 
-## Licență
+## License
 
-MIT © 2026 ms74ro (vezi `LICENSE`, traducere în `LICENTA.md`). Excepție: `rtlsdr.js` este derivat din
-librtlsdr / RTL-SDR Blog și este distribuit sub GPL-2.0-or-later (`LICENSES/GPL-2.0.txt`).
+MIT © 2026 ms74ro (see `LICENSE`, Romanian translation in `LICENTA.md`). Exception: `rtlsdr.js` is derived from
+librtlsdr / RTL-SDR Blog and is distributed under GPL-2.0-or-later (`LICENSES/GPL-2.0.txt`).

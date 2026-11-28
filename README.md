@@ -1,51 +1,93 @@
 # SDR FM Player
 
-Versiunea curentă: **0.5.4** – vezi [CHANGELOG.md](CHANGELOG.md).
+[Română](README.ro.md)
 
-Radio FM stereo cu RDS, direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
-prin WebUSB. Spectru, waterfall, căutare automată, posturi salvate.
+Current version: **0.6.0** – see [CHANGELOG.md](CHANGELOG.md).
 
-## Structură
+Stereo FM radio with RDS, right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
+over WebUSB. All processing (FM demodulation, stereo and RDS decoding, spectrum) runs locally in the browser – there is
+nothing else to install.
 
-| Folder / fișier | Ce este |
+**Web app:** https://ms74ro.github.io/SDR-FM-Player/
+
+![SDR FM Player – spectrum, waterfall, RDS and saved stations (demo data)](docs/screenshot-en.png)
+
+*Screenshot with demo data (fictitious stations): open the player with `?demo` to see it, e.g. https://ms74ro.github.io/SDR-FM-Player/?demo*
+
+The interface is available in English and Romanian (automatic from the browser language, or chosen in the player).
+
+## Features
+
+- Mono/stereo FM with a PLL on the 19 kHz pilot, 50 µs (Europe) or 75 µs (USA) de-emphasis
+- RDS: station name (PS), RadioText, programme type (PTY), PI code, clock time (CT), TP/TA indicators
+- Live spectrum and waterfall: click to tune, mouse wheel changes the frequency
+- Automatic station search (⏮ / ⏭, or Shift+← / Shift+→)
+- Saved stations with names, export and import as a `.json` file
+- Manual gain or AGC, ppm correction (RTL-SDR)
+- Bands: 87.5–108 MHz, 76–95 MHz (Japan), 65.8–74 MHz (OIRT)
+- Keys: ← / → step, Shift+← / Shift+→ search, M = mute
+- Mouse wheel: on the frequency/spectrum changes station, on Volume ±5% (Shift: ±1%), on Gain one step
+
+## Project layout
+
+| Folder / file | What it is |
 |---|---|
-| `sdr-fm-player/` | Extensia Chrome (sursa codului – aici se fac modificările) |
-| `sdr-fm-player-web/` | Versiunea web instalabilă (PWA), **generată** din extensie |
-| `build-web.ps1` | Regenerează `sdr-fm-player-web/` după orice modificare a extensiei |
-| `.github/workflows/pages.yml` | Publică automat versiunea web pe GitHub Pages |
+| `sdr-fm-player/` | Chrome extension (the source code – make changes here) |
+| `sdr-fm-player-web/` | Installable web app (PWA), **generated** from the extension |
+| `build-web.ps1` | Regenerates `sdr-fm-player-web/` after any change to the extension |
+| `.github/workflows/pages.yml` | Publishes the web app to GitHub Pages on every push to `main` |
 
-## 1. Extensia Chrome
+## 1. Chrome extension
 
-`chrome://extensions` → *Developer mode* → *Load unpacked* → folderul `sdr-fm-player`.
-Click pe iconiță deschide playerul într-o fereastră proprie. Din player, opțiunea
-„Deschide în tab, nu în fereastră” revine la vechiul comportament.
+`chrome://extensions` → *Developer mode* → *Load unpacked* → the `sdr-fm-player` folder.
+Clicking the icon opens the player in its own window. The **Open in tab** switch in the player opens it in a tab instead.
 
-## 2. Aplicația web (PWA)
+## 2. Web app (PWA)
 
-Conținutul folderului `sdr-fm-player-web/` se pune pe orice server **HTTPS** (ca fișiere statice, în orice subfolder).
-Se deschide adresa în Chrome sau Edge → iconița **Instalează** din bara de adrese → aplicația apare în meniul Start,
-cu fereastră proprie, și pornește și fără internet după prima deschidere.
+Open https://ms74ro.github.io/SDR-FM-Player/ in Chrome or Edge and click **Install** in the address bar.
+The app gets its own window and a Start menu entry, and it starts without internet after the first visit.
 
-Versiune publicată: **https://ms74ro.github.io/SDR-FM-Player/** (se actualizează automat la fiecare push pe `main`).
+To host it yourself, copy the contents of `sdr-fm-player-web/` to any **HTTPS** server (static files, any subfolder).
 
-### După modificări
+### After changes
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build-web.ps1
 ```
 
-apoi `git push` (GitHub Pages) și/sau se urcă din nou conținutul `sdr-fm-player-web/` pe serverul propriu.
+then `git push` (GitHub Pages) and/or upload the contents of `sdr-fm-player-web/` to your own server again.
 
-## Driver USB (Windows)
+## USB driver (Windows)
 
-Dispozitivul trebuie să folosească driverul **WinUSB** (Zadig → *Bulk-In, Interface (Interface 0)* → WinUSB).
-Închide alte programe SDR înainte de conectare.
+Chrome can only use the device if it runs on the **WinUSB** driver:
 
-## Licență
+- **RTL-SDR**: run [Zadig](https://zadig.akeo.ie/), choose *Options → List All Devices*, select
+  `Bulk-In, Interface (Interface 0)` and install **WinUSB**. If SDR# or SDR++ already work with the stick,
+  the driver is most likely installed.
+- **Airspy**: the official driver (or Zadig → WinUSB) is enough.
 
-[MIT](LICENSE) © 2026 ms74ro. O traducere în română, doar pentru informare, se află în [LICENTA.md](LICENTA.md).
+Close other SDR programs before connecting: only one program can use the device at a time.
+On Linux you may need a udev rule that gives your user access to the device, and the `dvb_usb_rtl28xxu`
+module must be blacklisted.
 
-Excepție: driverul RTL-SDR (`sdr-fm-player/rtlsdr.js`) este derivat din [librtlsdr](https://osmocom.org/projects/rtl-sdr)
-și din driverul [RTL-SDR Blog](https://github.com/rtlsdrblog/rtl-sdr-blog) și este distribuit sub
-[GPL-2.0-or-later](LICENSES/GPL-2.0.txt). Codurile comenzilor și tabelele de câștig Airspy provin din
+## Technical details
+
+| Device | USB rate | Displayed band | Demodulation |
+|---|---|---|---|
+| RTL-SDR | 2.048 MS/s IQ (u8) | 2.048 MHz | 256 kHz |
+| Airspy Mini | 6 MS/s real (12-bit) → 3 MS/s IQ | 3 MHz | 375 kHz |
+| Airspy R2 | 5 MS/s real (12-bit) → 2.5 MS/s IQ | 2.5 MHz | 312.5 kHz |
+
+- On the RTL-SDR the tuner is offset by 250 kHz so the DC spike does not land on the station.
+- If the Airspy spectrum appears mirrored (stations on the wrong side), tick **Invert spectrum**.
+- Files: `rtlsdr.js` / `airspy.js` (WebUSB drivers), `dsp-worker.js` (DSP), `audio-worklet.js` (audio output),
+  `i18n.js` (translations), `player.*` (user interface).
+
+## License
+
+[MIT](LICENSE) © 2026 ms74ro. A Romanian translation, for information only, is in [LICENTA.md](LICENTA.md).
+
+Exception: the RTL-SDR driver (`sdr-fm-player/rtlsdr.js`) is derived from [librtlsdr](https://osmocom.org/projects/rtl-sdr)
+and the [RTL-SDR Blog](https://github.com/rtlsdrblog/rtl-sdr-blog) driver and is distributed under
+[GPL-2.0-or-later](LICENSES/GPL-2.0.txt). The Airspy command codes and gain tables come from
 [libairspy](https://github.com/airspy/airspyone_host) (BSD-3-Clause).

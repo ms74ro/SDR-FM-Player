@@ -1,0 +1,4 @@
+{
+  "appName": { "message": "SDR FM Player" },
+  "appDesc": { "message": "Stereo FM radio with RDS right in Chrome, using an RTL-SDR or Airspy over WebUSB. Spectrum, waterfall, station search and saved stations." }
+}
