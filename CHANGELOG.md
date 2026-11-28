@@ -3,6 +3,10 @@
 All notable changes to SDR FM Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-fm-player/player.js` and in `sdr-fm-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.6.3
+- Cast button more reliable: device discovery starts when the player opens and the same request is reused, so Chrome's Cast dialog opens more consistently.
+- If the Cast dialog cannot open, the status bar says why and the steps are shown; the steps now explain how to stop (press the button again, or right-click → Cast…, then Stop).
+
 ## 0.6.2
 - New "🔊 Cast to speaker" button: tries to open Chrome's Cast dialog (choose "Cast tab" under Sources) and otherwise shows the short steps to send the sound to a Google Nest speaker, speaker group or Chromecast.
 

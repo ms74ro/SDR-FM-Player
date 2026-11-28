@@ -16,6 +16,8 @@ const EN = {
   'Click dreapta oriunde în player → <b>{0}</b> (sau meniul ⋮ al Chrome → <b>{0}</b>).': 'Right-click anywhere in the player → <b>{0}</b> (or the Chrome ⋮ menu → <b>{0}</b>).',
   'La <b>{0}</b>, alege <b>{1}</b>.': 'Under <b>{0}</b>, choose <b>{1}</b>.',
   'Alege boxa sau grupul de boxe.': 'Choose the speaker or speaker group.',
+  'Pentru oprire: apasă din nou butonul (sau click dreapta → <b>{0}</b>) și alege <b>Stop</b> la boxă sau la grup.': 'To stop: press the button again (or right-click → <b>{0}</b>) and choose <b>Stop</b> next to the speaker or group.',
+  'Fereastra Cast nu s-a putut deschide ({0}). Folosește pașii afișați.': 'The Cast window could not be opened ({0}). Use the steps shown.',
   'Sunetul ajunge pe boxă cu 1–2 secunde întârziere. Lasă playerul deschis cât asculți.': 'The sound reaches the speaker with a 1–2 second delay. Keep the player open while listening.',
   'Fereastra proprie a extensiei nu are meniul ⋮ și uneori nici opțiunea din click dreapta. Pornește comutatorul „Deschide în tab”, închide fereastra și redeschide playerul din iconiță.': 'The extension\'s own window has no ⋮ menu and sometimes no right-click option either. Turn on the "Open in tab" switch, close the window and reopen the player from the icon.',
   'Nicio sursă conectată': 'No source connected',
