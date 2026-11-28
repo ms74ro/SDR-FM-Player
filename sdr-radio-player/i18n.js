@@ -99,6 +99,11 @@ const EN = {
   'Apasă „{0}” și alege dispozitivul din lista afișată de Chrome. Permisiunea se dă o singură dată; după aceea playerul merge și în fereastra proprie.':
     'Press "{0}" and choose the device from the list Chrome shows. The permission is given only once; after that the player also works in its own window.',
 
+  'Test DAB+ local: apasă „{0}” ca să redai înregistrarea de test (fără dispozitiv). „{1}” o oprește.':
+    'Local DAB+ test: press "{0}" to play the test recording (no device needed). "{1}" stops it.',
+  'Se încarcă înregistrarea de test…': 'Loading the test recording…',
+  'Înregistrare de test (11D, Bayern)': 'Test recording (11D, Bayern)',
+
   // ---- DAB+ ----
   'Canal DAB': 'DAB channel',
   'Scanează canalele': 'Scan channels',

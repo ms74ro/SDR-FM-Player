@@ -2,7 +2,7 @@
 
 [Română](README.ro.md)
 
-Current version: **0.7.4** – see [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.7.5** – see [CHANGELOG.md](CHANGELOG.md).
 
 Stereo FM radio with RDS and **DAB+** digital radio, right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
 over WebUSB. All processing (FM demodulation, stereo and RDS decoding, spectrum) runs locally in the browser – there is
@@ -60,6 +60,14 @@ powershell -ExecutionPolicy Bypass -File .\build-web.ps1
 ```
 
 then `git push` (GitHub Pages) and/or upload the contents of `sdr-radio-player-web/` to your own server again.
+
+## Local DAB+ test (no device, no DAB+ coverage needed)
+
+Double-click **`test-dab.cmd`**. It starts a small local web server (Python required) and opens the player in DAB+ mode
+with a real DAB+ recording (ensemble "Bayern", channel 11D, 26 s, looped). Press **Connect RTL-SDR** to play it and
+**Stop** to stop it; press Enter in the script window to shut the server down. The first run downloads the recording
+(about 89 MB) from the [DAB-Radio](https://github.com/williamyang98/DAB-Radio/releases/tag/raw-iq-data) project into
+`test-dab/` (not tracked by git).
 
 ## USB driver (Windows)
 

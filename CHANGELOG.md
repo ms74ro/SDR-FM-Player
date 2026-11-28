@@ -3,6 +3,9 @@
 All notable changes to SDR Radio Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-radio-player/player.js` and in `sdr-radio-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.7.5
+- Local DAB+ test with a double-click (`test-dab.cmd`): starts a local server and opens the player in DAB+ mode with a real DAB+ recording, downloaded on first run; the test page starts directly on DAB+ (channel 11D) and explains what to press.
+
 ## 0.7.4
 - Extension: Chrome cannot show the USB device chooser in the player's own window (no address bar), so the connect buttons seemed to do nothing when the device was not yet authorized (e.g. after reinstalling the extension). Now the first authorization automatically opens the player in a tab, highlights the connect button and explains the step; afterwards the own window works again.
 

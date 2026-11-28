@@ -4,7 +4,7 @@ import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.7.4';
+export const APP_VERSION = '0.7.5';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -747,11 +747,11 @@ async function connectTestFile(url) {
   await ensureAudio();
   kind = 'rtl';
   document.body.classList.remove('kind-airspy'); document.body.classList.add('kind-rtl');
-  setStatus('Test: ' + url);
+  setStatus(T('Se încarcă înregistrarea de test…'));
   const data = new Uint8Array(await (await fetch(url)).arrayBuffer());
   let pos = 0, timer = 0;
   radio = {
-    info: 'Test file', dev: {}, step: '',
+    info: T('Înregistrare de test (11D, Bayern)'), dev: {}, step: '',
     setFrequency: async () => ({ locked: true }), setGain: async () => {}, setPpm: async () => {},
     async close() { clearInterval(timer); },
     async startStream(cb) {
@@ -1113,6 +1113,7 @@ function startDemo() {
 
 (async function main() {
   if (DEMO) demoConfig(); else await loadCfg();
+  if (TEST_FILE) { cfg.mode = 'dab'; cfg.dabChannel = '11D'; } // testul DAB+ local pornește direct pe DAB+
   setLang(resolveLang(cfg.lang));
   translateDom();
   kind = 'rtl';
@@ -1139,6 +1140,11 @@ function startDemo() {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then((reg) => reg.update())
       .catch(() => {});
+  }
+  if (TEST_FILE) {
+    $('btnRtl').classList.add('pulse');
+    $('btnRtl').addEventListener('click', () => $('btnRtl').classList.remove('pulse'), { once: true });
+    setStatus(T('Test DAB+ local: apasă „{0}” ca să redai înregistrarea de test (fără dispozitiv). „{1}” o oprește.', $('btnRtl').textContent, $('btnStop').textContent), 'ok');
   }
   const auth = new URLSearchParams(location.search).get('authorize');
   if (auth === 'rtl' || auth === 'airspy') {
