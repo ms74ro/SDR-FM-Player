@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Versiunea curentă: **0.7.2** – vezi [CHANGELOG.md](CHANGELOG.md).
+Versiunea curentă: **0.7.3** – vezi [CHANGELOG.md](CHANGELOG.md).
 
 Radio FM stereo cu RDS și radio digital **DAB+**, direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
 prin WebUSB. Toată procesarea (demodulare FM, decodare stereo și RDS, spectru) rulează local, în browser – nu trebuie

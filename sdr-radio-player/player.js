@@ -4,7 +4,7 @@ import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.7.2';
+export const APP_VERSION = '0.7.3';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -36,7 +36,7 @@ const PTY_NAMES = ['', 'Știri', 'Actualități', 'Informații', 'Sport', 'Educa
   'Country', 'Muzică națională', 'Oldies', 'Folk', 'Documentar', 'Test alarmă', 'ALARMĂ'];
 
 const cfg = {
-  freq: 100.0e6, volume: 0.8, muted: false, stereo: true, deemph: 50, step: 100000,
+  freq: 100.0e6, volume: 0.3, muted: false, stereo: true, deemph: 50, step: 100000,
   band: 'eu', ppm: 0, invert: false,
   rtlAuto: false, rtlGainIdx: 16, airspyAuto: false, airspyGain: 12,
   presets: [],

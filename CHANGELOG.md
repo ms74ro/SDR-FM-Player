@@ -3,6 +3,9 @@
 All notable changes to SDR Radio Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-radio-player/player.js` and in `sdr-radio-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.7.3
+- Default volume is now 30% (for a new installation; an already saved volume is kept).
+
 ## 0.7.2
 - GitHub repository renamed to **ms74ro/SDR-Radio-Player**; the web app moved to https://ms74ro.github.io/SDR-Radio-Player/ (reinstall it from the new address; saved stations stay, same site).
 - Folders renamed to `sdr-radio-player/` (extension) and `sdr-radio-player-web/` (web app). Load the extension again from the new folder (*Load unpacked*).
