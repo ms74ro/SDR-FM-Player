@@ -96,6 +96,24 @@ const EN = {
 
   'Acum: Artist Demo – Melodie Demo': 'Now playing: Demo Artist – Demo Song',
 
+  // ---- DAB+ ----
+  'Canal DAB': 'DAB channel',
+  'Scanează canalele': 'Scan channels',
+  'Caută ansamblurile DAB pe toate canalele din Banda III (circa 1–2 minute)': 'Search all Band III channels for DAB ensembles (about 1–2 minutes)',
+  'Posturi DAB+': 'DAB+ stations',
+  'Niciun post DAB+. Alege un canal sau apasă „Scanează canalele”.': 'No DAB+ stations. Pick a channel or press "Scan channels".',
+  'Se încarcă lista de posturi…': 'Loading the station list…',
+  'Caut semnal DAB…': 'Looking for a DAB signal…',
+  'Ansamblu': 'Ensemble',
+  '{0} · DAB+ · {1} MS/s · audio {2} Hz': '{0} · DAB+ · {1} MS/s · audio {2} Hz',
+  'Browserul nu are decodorul audio necesar (WebCodecs).': 'The browser lacks the required audio decoder (WebCodecs).',
+  'Eroare audio DAB+: {0}': 'DAB+ audio error: {0}',
+  '{0} folosește DAB clasic (MP2), care nu e suportat încă. Doar DAB+.': '{0} uses classic DAB (MP2), which is not supported yet. Only DAB+.',
+  'Conectează întâi un dispozitiv.': 'Connect a device first.',
+  'Scanez {0} ({1}/{2})… posturi găsite: {3}': 'Scanning {0} ({1}/{2})… stations found: {3}',
+  'Scanare oprită.': 'Scan stopped.',
+  'Scanare terminată: {0} posturi DAB în listă.': 'Scan finished: {0} DAB stations in the list.',
+
   // tipuri de program RDS (PTY)
   'Știri': 'News', 'Actualități': 'Current affairs', 'Informații': 'Information', 'Sport': 'Sport',
   'Educație': 'Education', 'Teatru': 'Drama', 'Cultură': 'Culture', 'Știință': 'Science',

@@ -23,6 +23,10 @@
 
   <main>
     <section class="radio">
+      <div class="modes" role="tablist">
+        <button class="mode-btn" data-mode="fm" role="tab">FM</button>
+        <button class="mode-btn" data-mode="dab" role="tab">DAB+</button>
+      </div>
       <div class="display">
         <div class="display-top">
           <span id="devInfo" class="dev">Nicio sursă conectată</span>
@@ -35,7 +39,7 @@
         </div>
         <div class="freq-row">
           <input id="freqInput" class="freq" type="text" inputmode="decimal" spellcheck="false" value="100.00" aria-label="Frecvență (MHz)">
-          <span class="unit">MHz</span>
+          <span id="freqUnit" class="unit">MHz</span>
         </div>
         <div id="psText" class="ps" data-no-i18n>&nbsp;</div>
         <div id="rtText" class="rt" data-no-i18n>&nbsp;</div>
@@ -66,22 +70,26 @@
           <span id="gainText" class="val">—</span>
         </label>
         <label class="chk"><input id="gainAuto" type="checkbox"> AGC automat</label>
-        <label class="chk"><input id="stereo" type="checkbox" checked> Stereo</label>
-        <label class="sel">Deemfază
+        <label class="chk fm-only"><input id="stereo" type="checkbox" checked> Stereo</label>
+        <label class="sel dab-only">Canal DAB
+          <select id="dabChannel"></select>
+        </label>
+        <button id="dabScan" class="btn dab-only scan-btn" title="Caută ansamblurile DAB pe toate canalele din Banda III (circa 1–2 minute)">Scanează canalele</button>
+        <label class="sel fm-only">Deemfază
           <select id="deemph">
             <option value="50">50 µs (Europa)</option>
             <option value="75">75 µs (SUA)</option>
             <option value="0">oprită</option>
           </select>
         </label>
-        <label class="sel">Pas
+        <label class="sel fm-only">Pas
           <select id="step">
             <option value="50000">50 kHz</option>
             <option value="100000">100 kHz</option>
             <option value="200000">200 kHz</option>
           </select>
         </label>
-        <label class="sel">Bandă
+        <label class="sel fm-only">Bandă
           <select id="band">
             <option value="eu">87.5–108 MHz</option>
             <option value="jp">76–95 MHz (Japonia)</option>
@@ -107,11 +115,11 @@
 
     <section class="presets">
       <div class="presets-head">
-        <h2>Posturi salvate</h2>
+        <h2 id="presetsTitle">Posturi salvate</h2>
         <div class="presets-actions">
-          <button id="importPresets" class="btn small" title="Încarcă posturi dintr-un fișier .json">⤒ Import</button>
-          <button id="exportPresets" class="btn small" title="Salvează posturile într-un fișier .json">⤓ Export</button>
-          <button id="savePreset" class="btn small">★ Salvează postul curent</button>
+          <button id="importPresets" class="btn small fm-only" title="Încarcă posturi dintr-un fișier .json">⤒ Import</button>
+          <button id="exportPresets" class="btn small fm-only" title="Salvează posturile într-un fișier .json">⤓ Export</button>
+          <button id="savePreset" class="btn small fm-only">★ Salvează postul curent</button>
           <input id="importFile" type="file" accept=".json,application/json" hidden>
         </div>
       </div>
@@ -121,7 +129,7 @@
     <section class="scope">
       <canvas id="spectrum"></canvas>
       <canvas id="waterfall"></canvas>
-      <div class="scope-hint">Click pe spectru pentru acord · rotița mouse-ului schimbă frecvența</div>
+      <div class="scope-hint fm-only">Click pe spectru pentru acord · rotița mouse-ului schimbă frecvența</div>
     </section>
   </main>
 

@@ -178,6 +178,16 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .dlg .note.warn { color: var(--accent); }
 .dlg-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
 
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: -4px; }
+.mode-btn { background: var(--panel2); color: var(--muted); border: none; padding: 6px 0; font: 600 13px inherit; font-family: inherit; cursor: pointer; letter-spacing: .04em; }
+.mode-btn + .mode-btn { border-left: 1px solid var(--line); }
+.mode-btn.active { background: #3a301a; color: var(--accent); }
+.mode-btn:hover:not(.active) { color: var(--text); }
+.scan-btn { align-self: end; padding: 6px 10px; font-size: 13px; }
+.chip.muted { opacity: .55; }
+body.mode-dab .fm-only, body.mode-fm .dab-only, body:not(.mode-dab):not(.mode-fm) .dab-only { display: none !important; }
+body.mode-dab #taBadge, body.mode-dab #tpBadge { display: none; }
+
 body:not(.kind-rtl) .rtl-only, body:not(.kind-airspy) .airspy-only, body:not(.is-ext) .ext-only { display: none; }
 
 .presets {

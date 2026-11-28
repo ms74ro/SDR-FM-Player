@@ -30,6 +30,7 @@ Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorul
 ## Funcții
 
 - FM mono/stereo cu PLL pe pilotul de 19 kHz, deemfază de 50 µs (Europa) sau 75 µs (SUA)
+- DAB+ (Banda III): comutare FM / DAB+, scanare de canale, listă de posturi, audio HE-AAC prin WebCodecs (fără DAB clasic/MP2 deocamdată)
 - RDS: numele postului (PS), RadioText, tipul programului (PTY), cod PI, ora transmisă de post (CT),
   indicatori TP/TA. Numele din RDS e propus automat când salvezi postul.
 - Spectru și waterfall în timp real: click pe spectru pentru acord, rotița mouse-ului schimbă frecvența
@@ -52,7 +53,7 @@ Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorul
 - La RTL-SDR, acordul e decalat cu 250 kHz ca vârful DC să nu cadă peste post.
 - Dacă la Airspy spectrul apare în oglindă (posturile sunt pe partea greșită), bifează „Inversează spectrul”.
 - Fișiere: `rtlsdr.js` / `airspy.js` (drivere WebUSB), `dsp-worker.js` (DSP), `audio-worklet.js` (redare audio),
-  `i18n.js` (traduceri), `player.*` (interfața).
+  `dab-worker.js` (DAB+), `i18n.js` (traduceri), `player.*` (interfața).
 
 ## Licență
 

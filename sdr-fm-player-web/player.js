@@ -4,7 +4,7 @@ import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.6.4';
+export const APP_VERSION = '0.7.0';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -19,6 +19,17 @@ const BANDS = {
 const OFFSET = { rtl: 250000, airspy: 0 }; // RTL: acord decalat ca să evităm vârful DC
 const FREQ_MIN = 24e6, FREQ_MAX = 1700e6;
 const SEEK_SNR = 12; // dB
+// canalele DAB din Banda III (MHz)
+const DAB_CHANNELS = [
+  ['5A', 174.928], ['5B', 176.64], ['5C', 178.352], ['5D', 180.064], ['6A', 181.936], ['6B', 183.648], ['6C', 185.36],
+  ['6D', 187.072], ['7A', 188.928], ['7B', 190.64], ['7C', 192.352], ['7D', 194.064], ['8A', 195.936], ['8B', 197.648],
+  ['8C', 199.36], ['8D', 201.072], ['9A', 202.928], ['9B', 204.64], ['9C', 206.352], ['9D', 208.064], ['10A', 209.936],
+  ['10N', 210.096], ['10B', 211.648], ['10C', 213.36], ['10D', 215.072], ['11A', 216.928], ['11N', 217.088], ['11B', 218.64],
+  ['11C', 220.352], ['11D', 222.064], ['12A', 223.936], ['12N', 224.096], ['12B', 225.648], ['12C', 227.36], ['12D', 229.072],
+  ['13A', 230.784], ['13B', 232.496], ['13C', 234.208], ['13D', 235.776], ['13E', 237.488], ['13F', 239.2],
+];
+const DAB_FREQ = Object.fromEntries(DAB_CHANNELS);
+const isDab = () => cfg.mode === 'dab';
 const PTY_NAMES = ['', 'Știri', 'Actualități', 'Informații', 'Sport', 'Educație', 'Teatru', 'Cultură', 'Știință',
   'Divertisment', 'Muzică pop', 'Muzică rock', 'Muzică ușoară', 'Clasică ușoară', 'Muzică clasică', 'Altă muzică',
   'Meteo', 'Finanțe', 'Copii', 'Social', 'Religie', 'Emisiuni interactive', 'Călătorii', 'Timp liber', 'Jazz',
@@ -30,12 +41,14 @@ const cfg = {
   rtlAuto: false, rtlGainIdx: 16, airspyAuto: false, airspyGain: 12,
   presets: [],
   openInTab: false, win: null, lang: 'auto',
+  mode: 'fm', dabChannel: '12C', dabSid: null, dabList: [],
 };
 
 // ---------------- stare runtime ----------------
 let radio = null, kind = null, worker = null;
 let ctx = null, node = null, gainNode = null;
 let hwFreq = null, tuneChain = Promise.resolve(), tuneSeq = 0;
+let inRateCur = 0, dab = null, dabWantSid = null, dabScan = null;
 const seqCenter = new Map();
 let lastSpec = null, specWaiters = [], floorS = null;
 let seekState = null;
@@ -82,12 +95,49 @@ function fmtMHz(f) { return (f / 1e6).toFixed(f % 100000 === 0 ? 1 : 2); }
 
 function updateFreqDisplay() {
   const inp = $('freqInput');
+  if (isDab()) {
+    inp.value = cfg.dabChannel;
+    inp.readOnly = true;
+    $('freqUnit').textContent = `${DAB_FREQ[cfg.dabChannel].toFixed(3)} MHz`;
+    updateDabUI();
+    for (const el of document.querySelectorAll('.chip')) el.classList.toggle('current', el.dataset.key === `${cfg.dabChannel}:${cfg.dabSid}`);
+    return;
+  }
+  inp.readOnly = false;
+  $('freqUnit').textContent = 'MHz';
   if (document.activeElement !== inp) inp.value = (cfg.freq / 1e6).toFixed(2);
   updateRdsUI();
   for (const el of document.querySelectorAll('.chip')) el.classList.toggle('current', +el.dataset.f === cfg.freq);
 }
 
+function updateDabUI() {
+  const d = dab || {};
+  const sv = d.services && d.services.find((s) => s.sid === cfg.dabSid);
+  const saved = cfg.dabList.find((s) => s.ch === cfg.dabChannel && s.sid === cfg.dabSid);
+  const ps = $('psText');
+  const label = (sv && sv.label) || (saved && saved.label) || '';
+  ps.textContent = label || (radio ? (d.sync === 'locked' ? T('Se încarcă lista de posturi…') : T('Caut semnal DAB…')) : '\u00a0');
+  ps.classList.toggle('preset', !label);
+  $('rtText').textContent = d.ensemble ? `${T('Ansamblu')}: ${d.ensemble}` : (saved && saved.ens ? `${T('Ansamblu')}: ${saved.ens}` : '\u00a0');
+  $('rtText').title = '';
+  const br = (sv && sv.bitrate) || (saved && saved.br);
+  const f = d.stats && d.stats.fmt;
+  const codec = f ? (f.ps ? 'HE-AAC v2' : f.sbr ? 'HE-AAC' : 'AAC-LC') : '';
+  $('ptyText').textContent = [sv && sv.mp2 ? 'DAB (MP2)' : 'DAB+', br ? `${br} kbit/s` : '', codec].filter(Boolean).join(' · ');
+  $('ctText').textContent = '';
+  $('piText').textContent = cfg.dabSid != null ? 'SId ' + cfg.dabSid.toString(16).toUpperCase() : '';
+  $('rdsBadge').classList.toggle('on', d.sync === 'locked' && d.fic > 0.5);
+  $('tpBadge').classList.remove('on');
+  $('taBadge').classList.remove('on');
+  if (radio) {
+    const q = Math.round((d.fic || 0) * 100);
+    $('meterBar').style.width = q + '%';
+    $('snrText').textContent = `FIC ${q}%`;
+  }
+}
+
 function updateRdsUI() {
+  if (isDab()) { updateDabUI(); return; }
   const r = rds || {};
   const p = cfg.presets.find((x) => Math.abs(x.f - cfg.freq) < 1000);
   const ps = $('psText');
@@ -119,7 +169,7 @@ function applyVolume() {
   $('muteBtn').textContent = cfg.muted ? '🔇' : '🔊';
   $('volumeText').textContent = cfg.muted ? T('mut') : `${Math.round(cfg.volume * 100)}%`;
   if (!gainNode) return;
-  const v = cfg.muted || seekState ? 0 : cfg.volume * cfg.volume;
+  const v = cfg.muted || seekState || dabScan ? 0 : cfg.volume * cfg.volume;
   gainNode.gain.setTargetAtTime(v, ctx.currentTime, 0.03);
 }
 
@@ -138,6 +188,46 @@ function wheelSlider(row, input, stepFn) {
 }
 
 function renderPresets() {
+  if (isDab()) renderDabList(); else renderFmPresets();
+}
+
+function dabKey(s) { return `${s.ch}:${s.sid}`; }
+function renderDabList() {
+  const list = $('presetList');
+  list.textContent = '';
+  const items = [...cfg.dabList].sort((a, b) => (a.label || '').localeCompare(b.label || '') || a.ch.localeCompare(b.ch));
+  if (!items.length) {
+    const s = document.createElement('span');
+    s.className = 'empty';
+    s.textContent = T('Niciun post DAB+. Alege un canal sau apasă „Scanează canalele”.');
+    list.append(s);
+    return;
+  }
+  for (const p of items) {
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (p.plus ? '' : ' muted');
+    chip.dataset.key = dabKey(p);
+    const b = document.createElement('b');
+    b.textContent = p.ch;
+    const s = document.createElement('span');
+    s.textContent = p.label || p.sid.toString(16).toUpperCase();
+    chip.title = [p.ens, p.br ? `${p.br} kbit/s` : '', p.plus ? 'DAB+' : 'DAB (MP2)'].filter(Boolean).join(' · ');
+    chip.append(b, s);
+    const x = document.createElement('button');
+    x.className = 'x'; x.title = T('Șterge'); x.textContent = '×';
+    x.onclick = (ev) => {
+      ev.stopPropagation();
+      cfg.dabList = cfg.dabList.filter((q) => q !== p);
+      saveCfg(); renderPresets();
+    };
+    chip.append(x);
+    chip.onclick = () => selectDab(p.ch, p.sid);
+    list.append(chip);
+  }
+  updateFreqDisplay();
+}
+
+function renderFmPresets() {
   const list = $('presetList');
   list.textContent = '';
   if (!cfg.presets.length) {
@@ -266,15 +356,17 @@ function setFreq(f, { snap = false } = {}) {
 function tuneHardware(force = false) {
   tuneChain = tuneChain.then(async () => {
     if (!radio) return;
-    const f = cfg.freq;
-    if (f === hwFreq && !force) return;
+    const f = isDab() ? Math.round(DAB_FREQ[cfg.dabChannel] * 1e6) : cfg.freq;
+    const key = cfg.mode + f;
+    if (key === hwFreq && !force) return;
     force = false;
-    const center = f + OFFSET[kind];
+    const center = f + (isDab() ? 0 : OFFSET[kind]);
     const res = await radio.setFrequency(center);
     if (res && res.locked === false) setStatus(T('Atenție: PLL-ul tunerului nu s-a sincronizat la {0} MHz — tunerul nu e acordat corect.', fmtMHz(f)), 'err');
-    hwFreq = f;
+    hwFreq = key;
     tuneSeq++;
     rds = null;
+    dab = null;
     updateRdsUI();
     seqCenter.set(tuneSeq, center);
     if (seqCenter.size > 20) seqCenter.delete(seqCenter.keys().next().value);
@@ -295,7 +387,8 @@ function nextSpectrum() {
 function specMedian(db) {
   const N = db.length, a = Math.floor(N * 0.1), b = Math.floor(N * 0.9);
   const arr = Array.from(db.subarray(a, b)).sort((x, y) => x - y);
-  return arr[arr.length >> 1];
+  // în DAB+ blocul de 1,5 MHz ocupă majoritatea benzii: zgomotul e mai bine estimat de percentila 10%
+  return arr[isDab() ? Math.floor(arr.length * 0.1) : arr.length >> 1];
 }
 
 function powAt(spec, f, bw) {
@@ -415,7 +508,8 @@ function drawSpectrum(spec) {
   }
 
   // postul acordat
-  const xs = ((cfg.freq - f0) / span) * W, bw = (100000 / span) * W;
+  const mf = isDab() ? DAB_FREQ[cfg.dabChannel] * 1e6 : cfg.freq;
+  const xs = ((mf - f0) / span) * W, bw = ((isDab() ? 768000 : 100000) / span) * W;
   g.fillStyle = '#ffb43a22';
   g.fillRect(xs - bw, 0, 2 * bw, H);
   g.strokeStyle = '#ffb43a'; g.beginPath(); g.moveTo(Math.round(xs) + 0.5, 0); g.lineTo(Math.round(xs) + 0.5, H); g.stroke();
@@ -445,6 +539,7 @@ function drawSpectrum(spec) {
 }
 
 function updateMeter(spec) {
+  if (isDab()) return; // în DAB+ indicatorul arată calitatea FIC
   const p = powAt(spec, cfg.freq, 60000);
   if (p == null) return;
   const snr = Math.max(0, p - spec.floor);
@@ -462,9 +557,12 @@ function freqFromCanvasX(cv, clientX) {
 function onWorkerMsg(e) {
   const m = e.data;
   if (m.type === 'info') {
-    setStatus(T('{0} · {1} MS/s · demodulare la {2} kHz · audio {3} Hz', radio ? radio.info : '', (m.Fw / 1e6).toFixed(3), (m.Fm / 1e3).toFixed(1), ctx.sampleRate), 'ok');
+    if (m.dab) setStatus(T('{0} · DAB+ · {1} MS/s · audio {2} Hz', radio ? radio.info : '', (m.Fw / 1e6).toFixed(3), ctx.sampleRate), 'ok');
+    else setStatus(T('{0} · {1} MS/s · demodulare la {2} kHz · audio {3} Hz', radio ? radio.info : '', (m.Fw / 1e6).toFixed(3), (m.Fm / 1e3).toFixed(1), ctx.sampleRate), 'ok');
     return;
   }
+  if (m.type === 'dab') { onDabStatus(m); return; }
+  if (m.type === 'error') { setStatus(m.msg === 'webcodecs' ? T('Browserul nu are decodorul audio necesar (WebCodecs).') : T('Eroare audio DAB+: {0}', m.msg), 'err'); return; }
   if (m.type !== 'spectrum') return;
   const center = seqCenter.get(m.seq);
   if (center == null) return;
@@ -499,7 +597,181 @@ function currentGain() {
   return cfg.rtlAuto ? null : RTL_GAINS[cfg.rtlGainIdx];
 }
 
+// Pornește workerul potrivit modului (FM sau DAB+) și îl leagă de ieșirea audio.
+function startWorker() {
+  if (worker) worker.terminate();
+  worker = new Worker(isDab() ? 'dab-worker.js' : 'dsp-worker.js');
+  worker.onmessage = onWorkerMsg;
+  worker.onerror = (e) => setStatus(T('Eroare DSP: {0}', e.message), 'err');
+  const ch = new MessageChannel();
+  node.port.postMessage({ port: ch.port2, flush: true, target: isDab() ? 0.6 : 0.25 }, [ch.port2]);
+  worker.postMessage({ type: 'audioPort', port: ch.port1 }, [ch.port1]);
+  worker.postMessage({ type: 'config', kind, inRate: inRateCur, audioRate: ctx.sampleRate, shift: OFFSET[kind], settings: dspSettings() });
+  lastSpec = null; dab = null;
+}
+
+// ---------------- DAB+ ----------------
+function onDabStatus(m) {
+  dab = m;
+  // lista de posturi a ansamblului curent intră în lista salvată (o actualizăm doar cu etichete complete)
+  if (m.sync === 'locked' && m.services.length) {
+    let changed = false;
+    for (const s of m.services) {
+      if (!s.label || !(s.dabPlus || s.mp2)) continue;
+      const ex = cfg.dabList.find((q) => q.ch === cfg.dabChannel && q.sid === s.sid);
+      const rec = { ch: cfg.dabChannel, sid: s.sid, label: s.label, ens: m.ensemble, br: s.bitrate, plus: s.dabPlus };
+      if (!ex) { cfg.dabList.push(rec); changed = true; }
+      else if (ex.label !== rec.label || ex.ens !== rec.ens || ex.br !== rec.br) { Object.assign(ex, rec); changed = true; }
+    }
+    if (changed) { saveCfg(); if (isDab()) renderPresets(); }
+  }
+  // alegerea serviciului
+  if (worker && !dabScan && m.sync === 'locked') {
+    const playable = m.services.filter((s) => s.dabPlus && s.bitrate);
+    let want = dabWantSid != null ? playable.find((s) => s.sid === dabWantSid) : null;
+    if (!want && dabWantSid == null && m.selected == null) want = playable.find((s) => s.sid === cfg.dabSid) || playable.find((s) => s.label) || null;
+    if (want && m.selected !== want.sid) {
+      worker.postMessage({ type: 'select', sid: want.sid });
+      cfg.dabSid = want.sid; dabWantSid = null; saveCfg();
+      renderPresets();
+    }
+    if (dabWantSid != null) {
+      const s = m.services.find((q) => q.sid === dabWantSid);
+      if (s && s.mp2) { setStatus(T('{0} folosește DAB clasic (MP2), care nu e suportat încă. Doar DAB+.', s.label), 'err'); dabWantSid = null; }
+    }
+  }
+  updateDabUI();
+}
+
+function selectDab(ch, sid) {
+  const rec = cfg.dabList.find((q) => q.ch === ch && q.sid === sid);
+  if (rec && !rec.plus) { setStatus(T('{0} folosește DAB clasic (MP2), care nu e suportat încă. Doar DAB+.', rec.label), 'err'); return; }
+  cfg.dabSid = sid;
+  saveCfg();
+  if (ch !== cfg.dabChannel) {
+    cfg.dabChannel = ch;
+    $('dabChannel').value = ch;
+    dabWantSid = sid;
+    updateFreqDisplay();
+    tuneHardware();
+  } else if (worker && isDab()) {
+    dabWantSid = sid;
+    worker.postMessage({ type: 'select', sid });
+    dabWantSid = null;
+  }
+  renderPresets();
+}
+
+function stepDabChannel(dir) {
+  const i = DAB_CHANNELS.findIndex(([c]) => c === cfg.dabChannel);
+  const n = DAB_CHANNELS[(i + dir + DAB_CHANNELS.length) % DAB_CHANNELS.length][0];
+  cfg.dabChannel = n; $('dabChannel').value = n; dabWantSid = null; cfg.dabSid = null;
+  saveCfg(); updateFreqDisplay(); renderPresets(); tuneHardware();
+}
+
+function stepDabService(dir) {
+  const list = [...cfg.dabList].filter((s) => s.plus).sort((a, b) => (a.label || '').localeCompare(b.label || '') || a.ch.localeCompare(b.ch));
+  if (!list.length) return;
+  let i = list.findIndex((s) => s.ch === cfg.dabChannel && s.sid === cfg.dabSid);
+  i = i < 0 ? 0 : (i + dir + list.length) % list.length;
+  selectDab(list[i].ch, list[i].sid);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function scanDab() {
+  if (!radio) { setStatus(T('Conectează întâi un dispozitiv.'), 'err'); return; }
+  if (dabScan) { dabScan.cancel = true; return; }
+  const st = (dabScan = { cancel: false });
+  const back = { ch: cfg.dabChannel, sid: cfg.dabSid };
+  $('dabScan').classList.add('active');
+  applyVolume();
+  let found = 0;
+  try {
+    for (let i = 0; i < DAB_CHANNELS.length && !st.cancel; i++) {
+      const ch = DAB_CHANNELS[i][0];
+      setStatus(T('Scanez {0} ({1}/{2})… posturi găsite: {3}', ch, i + 1, DAB_CHANNELS.length, found));
+      cfg.dabChannel = ch; $('dabChannel').value = ch; updateFreqDisplay();
+      await tuneHardware();
+      // până la 1,5 s pentru sincronizare, apoi până la 5 s pentru etichetele posturilor
+      let t = 0;
+      while (t < 1500 && !st.cancel && !(dab && dab.sync === 'locked')) { await sleep(100); t += 100; }
+      if (!(dab && dab.sync === 'locked')) continue;
+      let stable = 0, lastN = -1;
+      for (t = 0; t < 5000 && !st.cancel; t += 250) {
+        await sleep(250);
+        const labeled = dab ? dab.services.filter((s) => s.label).length : 0;
+        if (dab && labeled && labeled === dab.services.length && labeled === lastN) { if (++stable >= 4) break; } else stable = 0;
+        lastN = labeled;
+      }
+      found = cfg.dabList.length;
+    }
+  } finally {
+    dabScan = null;
+    $('dabScan').classList.remove('active');
+    applyVolume();
+    setStatus(st.cancel ? T('Scanare oprită.') : T('Scanare terminată: {0} posturi DAB în listă.', cfg.dabList.length), st.cancel ? '' : 'ok');
+    // revenim la postul de dinainte (sau la primul găsit)
+    const first = cfg.dabList.find((s) => s.plus);
+    const target = cfg.dabList.find((s) => s.ch === back.ch && s.sid === back.sid) || first;
+    if (target) selectDab(target.ch, target.sid);
+    else { cfg.dabChannel = back.ch; $('dabChannel').value = back.ch; updateFreqDisplay(); tuneHardware(); }
+  }
+}
+
+function setMode(mode) {
+  if (mode === cfg.mode) return;
+  if (seekState) seekState.cancel = true;
+  if (dabScan) dabScan.cancel = true;
+  cfg.mode = mode;
+  saveCfg();
+  applyMode();
+  if (radio) { startWorker(); tuneHardware(true); }
+}
+
+function applyMode() {
+  document.body.classList.toggle('mode-dab', isDab());
+  document.body.classList.toggle('mode-fm', !isDab());
+  for (const b of document.querySelectorAll('.mode-btn')) b.classList.toggle('active', b.dataset.mode === cfg.mode);
+  $('presetsTitle').textContent = T(isDab() ? 'Posturi DAB+' : 'Posturi salvate');
+  $('rdsBadge').textContent = isDab() ? 'DAB+' : 'RDS';
+  $('stereoBadge').classList.remove('on');
+  if (!isDab()) $('snrText').textContent = '— dB';
+  renderPresets();
+  updateFreqDisplay();
+}
+
+// Test fără dispozitiv (doar pe localhost): ?dabtest=URL redă o înregistrare IQ u8 la 2,048 MS/s în timp real.
+const TEST_FILE = ['localhost', '127.0.0.1'].includes(location.hostname) ? new URLSearchParams(location.search).get('dabtest') : null;
+async function connectTestFile(url) {
+  await disconnect();
+  await ensureAudio();
+  kind = 'rtl';
+  document.body.classList.remove('kind-airspy'); document.body.classList.add('kind-rtl');
+  setStatus('Test: ' + url);
+  const data = new Uint8Array(await (await fetch(url)).arrayBuffer());
+  let pos = 0, timer = 0;
+  radio = {
+    info: 'Test file', dev: {}, step: '',
+    setFrequency: async () => ({ locked: true }), setGain: async () => {}, setPpm: async () => {},
+    async close() { clearInterval(timer); },
+    async startStream(cb) {
+      timer = setInterval(() => {
+        for (let k = 0; k < 2; k++) { cb(data.slice(pos, pos + 65536).buffer); pos += 65536; if (pos + 65536 > data.length) pos = 0; }
+      }, 32);
+    },
+  };
+  inRateCur = 2048000;
+  startWorker();
+  hwFreq = null;
+  await tuneHardware(true);
+  const r = radio;
+  await radio.startStream((buf) => { if (worker && radio === r) worker.postMessage({ type: 'data', buf }, [buf]); });
+  $('devInfo').textContent = radio.info;
+  $('btnStop').disabled = false;
+}
+
 async function connect(which) {
+  if (TEST_FILE) { connectTestFile(TEST_FILE); return; }
   if (!navigator.usb) { setStatus(T('WebUSB nu este disponibil în acest browser.'), 'err'); return; }
   await disconnect();
   const Drv = which === 'rtl' ? RtlSdr : Airspy;
@@ -523,13 +795,8 @@ async function connect(which) {
     await radio.open();
     const { inRate } = await radio.configure();
 
-    worker = new Worker('dsp-worker.js');
-    worker.onmessage = onWorkerMsg;
-    worker.onerror = (e) => setStatus(T('Eroare DSP: {0}', e.message), 'err');
-    const ch = new MessageChannel();
-    node.port.postMessage({ port: ch.port2 }, [ch.port2]);
-    worker.postMessage({ type: 'audioPort', port: ch.port1 }, [ch.port1]);
-    worker.postMessage({ type: 'config', kind, inRate, audioRate: ctx.sampleRate, shift: OFFSET[kind], settings: dspSettings() });
+    inRateCur = inRate;
+    startWorker();
 
     if (kind === 'rtl' && cfg.ppm) await radio.setPpm(cfg.ppm);
     await radio.setGain(currentGain());
@@ -565,7 +832,7 @@ async function disconnect(resetStatus = true) {
   if (worker) { worker.terminate(); worker = null; }
   if (r) await r.close();
   if (node) node.port.postMessage({ flush: true });
-  hwFreq = null; lastSpec = null; rds = null;
+  hwFreq = null; lastSpec = null; rds = null; dab = null;
   updateRdsUI();
   $('btnStop').disabled = true;
   $('btnRtl').classList.remove('active');
@@ -585,10 +852,10 @@ function bindUI() {
   $('btnCast').onclick = showCastHelp;
   $('castClose').onclick = () => $('castDlg').close();
 
-  $('stepUp').onclick = () => setFreq(cfg.freq + cfg.step, { snap: true });
-  $('stepDown').onclick = () => setFreq(cfg.freq - cfg.step, { snap: true });
-  $('seekUp').onclick = () => seek(1);
-  $('seekDown').onclick = () => seek(-1);
+  $('stepUp').onclick = () => (isDab() ? stepDabChannel(1) : setFreq(cfg.freq + cfg.step, { snap: true }));
+  $('stepDown').onclick = () => (isDab() ? stepDabChannel(-1) : setFreq(cfg.freq - cfg.step, { snap: true }));
+  $('seekUp').onclick = () => (isDab() ? stepDabService(1) : seek(1));
+  $('seekDown').onclick = () => (isDab() ? stepDabService(-1) : seek(-1));
 
   const fi = $('freqInput');
   fi.addEventListener('keydown', (e) => {
@@ -601,7 +868,18 @@ function bindUI() {
   });
   fi.addEventListener('blur', updateFreqDisplay);
   fi.addEventListener('focus', () => fi.select());
-  fi.addEventListener('wheel', (e) => { e.preventDefault(); setFreq(cfg.freq + (e.deltaY < 0 ? 1 : -1) * cfg.step, { snap: true }); }, { passive: false });
+  fi.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (isDab()) stepDabChannel(e.deltaY < 0 ? 1 : -1);
+    else setFreq(cfg.freq + (e.deltaY < 0 ? 1 : -1) * cfg.step, { snap: true });
+  }, { passive: false });
+
+  for (const b of document.querySelectorAll('.mode-btn')) b.onclick = () => setMode(b.dataset.mode);
+  const dsel = $('dabChannel');
+  for (const [c, f] of DAB_CHANNELS) { const o = document.createElement('option'); o.value = c; o.textContent = `${c} · ${f.toFixed(3)} MHz`; dsel.append(o); }
+  dsel.value = cfg.dabChannel;
+  dsel.onchange = () => { cfg.dabChannel = dsel.value; cfg.dabSid = null; dabWantSid = null; saveCfg(); updateFreqDisplay(); renderPresets(); tuneHardware(); };
+  $('dabScan').onclick = scanDab;
 
   $('volume').value = cfg.volume;
   $('volume').oninput = (e) => { cfg.volume = +e.target.value; cfg.muted = false; applyVolume(); saveCfg(); };
@@ -687,6 +965,7 @@ function bindUI() {
 
   for (const cv of [specCv, wfCv]) {
     cv.addEventListener('click', (e) => {
+      if (isDab()) return;
       const f = freqFromCanvasX(cv, e.clientX);
       if (f != null) setFreq(f, { snap: true });
     });
@@ -699,6 +978,12 @@ function bindUI() {
   document.addEventListener('keydown', (e) => {
     const t = e.target;
     if (t && (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox' || t.tagName === 'SELECT')) return;
+    if (isDab() && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      const dir = e.key === 'ArrowRight' ? 1 : -1;
+      if (e.shiftKey) stepDabService(dir); else stepDabChannel(dir);
+      return;
+    }
     if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? seek(1) : setFreq(cfg.freq + cfg.step, { snap: true }); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? seek(-1) : setFreq(cfg.freq - cfg.step, { snap: true }); }
     else if (e.key === 'm' || e.key === 'M') { cfg.muted = !cfg.muted; applyVolume(); saveCfg(); }
@@ -717,6 +1002,7 @@ function bindUI() {
 function applyLanguage() {
   setLang(resolveLang(cfg.lang));
   translateDom();
+  applyMode();
   renderPresets();
   updateGainUI();
   applyVolume();
@@ -794,12 +1080,13 @@ function startDemo() {
   kind = 'rtl';
   document.body.classList.add('kind-rtl');
   bindUI();
+  applyMode();
   updateGainUI();
   renderPresets();
   updateFreqDisplay();
   resizeCanvases();
   kind = null;
-  window.__sdrDebug = { onWorkerMsg, seqCenter }; // pentru depanare din consolă
+  window.__sdrDebug = { onWorkerMsg, seqCenter, state: () => ({ dab, mode: cfg.mode, hwFreq, tuneSeq }) }; // pentru depanare din consolă
   $('appVersion').textContent = APP_VERSION;
   document.title = `SDR FM Player ${APP_VERSION}`;
   if (IS_EXT) document.body.classList.add('is-ext');

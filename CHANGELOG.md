@@ -3,6 +3,12 @@
 All notable changes to SDR FM Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-fm-player/player.js` and in `sdr-fm-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.7.0
+- **DAB+ reception** (Band III, channels 5A–13F) with RTL-SDR and Airspy: FM / DAB+ switch, channel selector, channel scan, list of DAB+ stations (ensemble, bitrate), service and ensemble labels, FIC quality indicator, stereo indicator.
+- DAB receiver written from scratch in JavaScript (`dab-worker.js`): OFDM mode I synchronisation, DQPSK, FIC and MSC decoding (Viterbi, energy dispersal, time de-interleaving), DAB+ superframes (firecode, Reed-Solomon); HE-AAC audio decoded by the browser (WebCodecs).
+- Tested on a real DAB+ recording (ensemble "Bayern", 12 services): all audio units decoded without CRC errors, also with a simulated Airspy input.
+- Not yet supported: classic DAB (MP2) services, which are listed but cannot be played; DLS text and slideshow.
+
 ## 0.6.4
 - The "🔊 Cast to speaker" button is now informative only: it shows the steps for Chrome's Cast tab (right-click → Cast… → Sources → Cast tab) and how to stop. It no longer tries to open the Cast dialog itself, which did not work reliably.
 

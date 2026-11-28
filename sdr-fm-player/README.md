@@ -30,6 +30,7 @@ module must be blacklisted.
 ## Features
 
 - Mono/stereo FM with a PLL on the 19 kHz pilot, 50 µs (Europe) or 75 µs (USA) de-emphasis
+- DAB+ (Band III): FM / DAB+ switch, channel scan, station list, HE-AAC audio via WebCodecs (classic DAB/MP2 not yet)
 - RDS: station name (PS), RadioText, programme type (PTY), PI code, clock time (CT), TP/TA indicators.
   The RDS name is suggested automatically when you save a station.
 - Live spectrum and waterfall: click the spectrum to tune, the mouse wheel changes the frequency
@@ -52,7 +53,7 @@ module must be blacklisted.
 - On the RTL-SDR the tuner is offset by 250 kHz so the DC spike does not land on the station.
 - If the Airspy spectrum appears mirrored (stations on the wrong side), tick **Invert spectrum**.
 - Files: `rtlsdr.js` / `airspy.js` (WebUSB drivers), `dsp-worker.js` (DSP), `audio-worklet.js` (audio output),
-  `i18n.js` (translations), `player.*` (user interface).
+  `dab-worker.js` (DAB+), `i18n.js` (translations), `player.*` (user interface).
 
 ## License
 

@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-Versiunea curentă: **0.6.4** – vezi [CHANGELOG.md](CHANGELOG.md).
+Versiunea curentă: **0.7.0** – vezi [CHANGELOG.md](CHANGELOG.md).
 
-Radio FM stereo cu RDS, direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
+Radio FM stereo cu RDS și radio digital **DAB+**, direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
 prin WebUSB. Toată procesarea (demodulare FM, decodare stereo și RDS, spectru) rulează local, în browser – nu trebuie
 instalat nimic altceva.
 
@@ -19,6 +19,7 @@ Interfața este disponibilă în română și engleză (automat după limba brow
 ## Funcții
 
 - FM mono/stereo cu PLL pe pilotul de 19 kHz, deemfază de 50 µs (Europa) sau 75 µs (SUA)
+- **DAB+** (Banda III, canalele 5A–13F): scanare de canale, listă de posturi cu ansamblu și debit, audio HE-AAC decodat de browser. Posturile DAB clasic (MP2) apar în listă, dar nu pot fi redate încă.
 - RDS: numele postului (PS), RadioText, tipul programului (PTY), cod PI, ora transmisă de post (CT), indicatori TP/TA
 - Spectru și waterfall în timp real: click pentru acord, rotița mouse-ului schimbă frecvența
 - Căutare automată de posturi (⏮ / ⏭, sau Shift+← / Shift+→)
@@ -82,7 +83,7 @@ Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorul
 - La RTL-SDR, acordul e decalat cu 250 kHz ca vârful DC să nu cadă peste post.
 - Dacă la Airspy spectrul apare în oglindă (posturile sunt pe partea greșită), bifează **Inversează spectrul**.
 - Fișiere: `rtlsdr.js` / `airspy.js` (drivere WebUSB), `dsp-worker.js` (DSP), `audio-worklet.js` (redare audio),
-  `i18n.js` (traduceri), `player.*` (interfața).
+  `dab-worker.js` (receptor DAB+), `i18n.js` (traduceri), `player.*` (interfața).
 
 ## Licență
 

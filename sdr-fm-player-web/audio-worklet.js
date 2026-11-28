@@ -18,6 +18,7 @@ class FmPlayerProcessor extends AudioWorkletProcessor {
         this.dsp.onmessage = (ev) => this.push(ev.data);
       }
       if (d.flush) { this.count = 0; this.r = this.w; this.playing = false; }
+      if (d.target) this.target = Math.floor(sampleRate * d.target);
     };
   }
 

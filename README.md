@@ -2,9 +2,9 @@
 
 [Română](README.ro.md)
 
-Current version: **0.6.4** – see [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.7.0** – see [CHANGELOG.md](CHANGELOG.md).
 
-Stereo FM radio with RDS, right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
+Stereo FM radio with RDS and **DAB+** digital radio, right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
 over WebUSB. All processing (FM demodulation, stereo and RDS decoding, spectrum) runs locally in the browser – there is
 nothing else to install.
 
@@ -19,6 +19,7 @@ The interface is available in English and Romanian (automatic from the browser l
 ## Features
 
 - Mono/stereo FM with a PLL on the 19 kHz pilot, 50 µs (Europe) or 75 µs (USA) de-emphasis
+- **DAB+** (Band III, channels 5A–13F): channel scan, station list with ensemble and bitrate, HE-AAC audio decoded by the browser. Classic DAB (MP2) stations are listed but not playable yet.
 - RDS: station name (PS), RadioText, programme type (PTY), PI code, clock time (CT), TP/TA indicators
 - Live spectrum and waterfall: click to tune, mouse wheel changes the frequency
 - Automatic station search (⏮ / ⏭, or Shift+← / Shift+→)
@@ -82,7 +83,7 @@ module must be blacklisted.
 - On the RTL-SDR the tuner is offset by 250 kHz so the DC spike does not land on the station.
 - If the Airspy spectrum appears mirrored (stations on the wrong side), tick **Invert spectrum**.
 - Files: `rtlsdr.js` / `airspy.js` (WebUSB drivers), `dsp-worker.js` (DSP), `audio-worklet.js` (audio output),
-  `i18n.js` (translations), `player.*` (user interface).
+  `dab-worker.js` (DAB+ receiver), `i18n.js` (translations), `player.*` (user interface).
 
 ## License
 
