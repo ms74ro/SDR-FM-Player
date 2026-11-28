@@ -1,3 +1,4 @@
+// SDR FM Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 // Buffer circular stereo: primește audio de la DSP worker și îl redă.
 class FmPlayerProcessor extends AudioWorkletProcessor {
   constructor() {

@@ -1,5 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
 // Driver WebUSB pentru RTL2832U + tunerele Rafael Micro R820T / R820T2 / R828D
-// (inclusiv RTL-SDR Blog V3 și V4). Logica urmează librtlsdr (osmocom) și tuner_r82xx.c.
+// (inclusiv RTL-SDR Blog V3 și V4), parte din SDR FM Player.
+//
+// Port în JavaScript al logicii din librtlsdr și tuner_r82xx.c:
+//   Copyright (C) 2012-2014 by Steve Markgraf <steve@steve-m.de>
+//   Copyright (C) 2012 by Dimitri Stolnikov <horiz0n@gmx.net>
+//   Copyright (C) 2013 Mauro Carvalho Chehab
+// cu modificările RTL-SDR Blog pentru V4 (https://github.com/rtlsdrblog/rtl-sdr-blog).
+// Port JavaScript: Copyright (C) 2026 ms74ro
+//
+// Acest fișier este software liber; îl puteți redistribui și/sau modifica în condițiile
+// GNU General Public License publicată de Free Software Foundation, versiunea 2 sau
+// (la alegerea dumneavoastră) orice versiune ulterioară. Este distribuit FĂRĂ NICIO GARANȚIE.
+// Textul licenței: LICENSES/GPL-2.0.txt în repository sau https://www.gnu.org/licenses/
 
 const BLOCK_USB = 1;
 const BLOCK_IIC = 6;

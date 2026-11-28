@@ -1,5 +1,9 @@
+// SDR FM Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 import { RtlSdr, RTL_GAINS } from './rtlsdr.js';
 import { Airspy } from './airspy.js';
+
+// La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
+export const APP_VERSION = '0.5.2';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -55,6 +59,7 @@ function saveCfg() {
 function setStatus(msg, cls = '') {
   const s = $('status');
   s.textContent = msg;
+  s.title = msg;
   s.className = 'status ' + cls;
 }
 
@@ -651,6 +656,8 @@ function bindUI() {
   resizeCanvases();
   kind = null;
   window.__sdrDebug = { onWorkerMsg, seqCenter }; // pentru depanare din consolă
+  $('appVersion').textContent = APP_VERSION;
+  document.title = `SDR FM Player ${APP_VERSION}`;
   if (IS_EXT) document.body.classList.add('is-ext');
   else if ('serviceWorker' in navigator) {
     // Când se instalează o versiune nouă a aplicației: reîncarcă (sau anunță, dacă un dispozitiv e conectat).

@@ -49,3 +49,8 @@ Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorul
 - Dacă la Airspy spectrul apare în oglindă (posturile sunt pe partea greșită), bifează „Inversează spectrul”.
 - Fișiere: `rtlsdr.js` / `airspy.js` (drivere WebUSB), `dsp-worker.js` (DSP), `audio-worklet.js` (redare audio),
   `player.*` (interfața).
+
+## Licență
+
+MIT © 2026 ms74ro (vezi `LICENSE`, traducere în `LICENTA.md`). Excepție: `rtlsdr.js` este derivat din
+librtlsdr / RTL-SDR Blog și este distribuit sub GPL-2.0-or-later (`LICENSES/GPL-2.0.txt`).

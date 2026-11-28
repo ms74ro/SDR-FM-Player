@@ -9,7 +9,19 @@ $src  = Join-Path $root 'sdr-fm-player'
 $out  = Join-Path $root 'sdr-fm-player-web'
 $utf8 = New-Object System.Text.UTF8Encoding $false
 
+# versiunea trebuie să fie aceeași în manifest.json și player.js
+$extVer = (Get-Content (Join-Path $src 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
+$jsVer = [regex]::Match([IO.File]::ReadAllText((Join-Path $src 'player.js'), $utf8), "APP_VERSION = '([^']+)'").Groups[1].Value
+if ($extVer -ne $jsVer) { throw "Versiuni diferite: manifest.json = $extVer, player.js = $jsVer" }
+
 New-Item -ItemType Directory -Force (Join-Path $out 'icons') | Out-Null
+
+# licențele (din rădăcina proiectului) se copiază și în extensie, și în versiunea web
+foreach ($dst in $src, $out) {
+  New-Item -ItemType Directory -Force (Join-Path $dst 'LICENSES') | Out-Null
+  Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'LICENTA.md') $dst -Force
+  Copy-Item (Join-Path $root 'LICENSES\GPL-2.0.txt') (Join-Path $dst 'LICENSES') -Force
+}
 
 # fișiere comune, copiate neschimbate
 $shared = 'player.css', 'player.js', 'rtlsdr.js', 'airspy.js', 'dsp-worker.js', 'audio-worklet.js'
@@ -90,4 +102,4 @@ self.addEventListener('fetch', (e) => {
 # GitHub Pages: fără procesare Jekyll
 [IO.File]::WriteAllText((Join-Path $out '.nojekyll'), '', $utf8)
 
-Write-Host "Versiunea web a fost generată în $out (cache $ver)"
+Write-Host "Versiunea web $extVer a fost generată în $out (cache $ver)"

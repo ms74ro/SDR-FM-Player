@@ -1,3 +1,4 @@
+// SDR FM Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 // Lanțul DSP: IQ -> decimare -> demodulare FM -> decodare stereo (PLL 19 kHz)
 // -> deemfază -> reeșantionare la rata plăcii audio. Plus spectrul (FFT 2048).
 'use strict';

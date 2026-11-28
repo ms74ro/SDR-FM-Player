@@ -1,5 +1,7 @@
 # SDR FM Player
 
+Versiunea curentă: **0.5.2** – vezi [CHANGELOG.md](CHANGELOG.md).
+
 Radio FM stereo cu RDS, direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
 prin WebUSB. Spectru, waterfall, căutare automată, posturi salvate.
 
@@ -38,3 +40,12 @@ apoi `git push` (GitHub Pages) și/sau se urcă din nou conținutul `sdr-fm-play
 
 Dispozitivul trebuie să folosească driverul **WinUSB** (Zadig → *Bulk-In, Interface (Interface 0)* → WinUSB).
 Închide alte programe SDR înainte de conectare.
+
+## Licență
+
+[MIT](LICENSE) © 2026 ms74ro. O traducere în română, doar pentru informare, se află în [LICENTA.md](LICENTA.md).
+
+Excepție: driverul RTL-SDR (`sdr-fm-player/rtlsdr.js`) este derivat din [librtlsdr](https://osmocom.org/projects/rtl-sdr)
+și din driverul [RTL-SDR Blog](https://github.com/rtlsdrblog/rtl-sdr-blog) și este distribuit sub
+[GPL-2.0-or-later](LICENSES/GPL-2.0.txt). Codurile comenzilor și tabelele de câștig Airspy provin din
+[libairspy](https://github.com/airspy/airspyone_host) (BSD-3-Clause).
