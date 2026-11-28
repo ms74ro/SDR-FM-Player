@@ -24,7 +24,7 @@ foreach ($dst in $src, $out) {
 }
 
 # fișiere comune, copiate neschimbate
-$shared = 'cast.html', 'player.css', 'player.js', 'i18n.js', 'rtlsdr.js', 'airspy.js', 'dsp-worker.js', 'audio-worklet.js'
+$shared = 'player.css', 'player.js', 'i18n.js', 'rtlsdr.js', 'airspy.js', 'dsp-worker.js', 'audio-worklet.js'
 foreach ($f in $shared) { Copy-Item (Join-Path $src $f) (Join-Path $out $f) -Force }
 Copy-Item (Join-Path $src 'icons\*.png') (Join-Path $out 'icons') -Force
 

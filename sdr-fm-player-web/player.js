@@ -4,7 +4,7 @@ import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.6.3';
+export const APP_VERSION = '0.6.4';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -215,8 +215,7 @@ function dspSettings() {
 }
 
 // ---------------- sunet pe boxă (Google Cast) ----------------
-// Chrome nu lasă paginile să deschidă direct „Proiectează fila”. Încercăm dialogul Cast prin
-// Presentation API (la „Surse” se poate alege „Proiectează fila”); altfel arătăm pașii.
+// Butonul e informativ: Chrome nu lasă paginile să deschidă „Proiectează fila”, așa că arătăm pașii.
 function showCastHelp() {
   const en = document.documentElement.lang === 'en';
   const menu = en ? 'Cast…' : 'Proiectează…';
@@ -234,7 +233,7 @@ function showCastHelp() {
   step(T('Click dreapta oriunde în player → <b>{0}</b> (sau meniul ⋮ al Chrome → <b>{0}</b>).', esc(menu)));
   step(T('La <b>{0}</b>, alege <b>{1}</b>.', esc(sources), esc(castTab)));
   step(T('Alege boxa sau grupul de boxe.'));
-  step(T('Pentru oprire: apasă din nou butonul (sau click dreapta → <b>{0}</b>) și alege <b>Stop</b> la boxă sau la grup.', esc(menu)));
+  step(T('Pentru oprire: click dreapta → <b>{0}</b> și alege <b>Stop</b> la boxă sau la grup.', esc(menu)));
   const n1 = document.createElement('p');
   n1.className = 'note';
   n1.textContent = T('Sunetul ajunge pe boxă cu 1–2 secunde întârziere. Lasă playerul deschis cât asculți.');
@@ -251,37 +250,6 @@ function showCastHelp() {
       finish();
     }).catch(finish);
   } else finish();
-}
-
-// O singură cerere, creată la pornire: Chrome începe să caute dispozitivele din timp, iar
-// dialogul se deschide mult mai sigur decât cu o cerere nouă la fiecare click.
-let castReq = null;
-function castRequest() {
-  if (!castReq && !IS_EXT && 'PresentationRequest' in window) {
-    try {
-      castReq = new PresentationRequest([new URL('cast.html', location.href).href]);
-      if (castReq.getAvailability) castReq.getAvailability().catch(() => {});
-    } catch (e) { castReq = null; }
-  }
-  return castReq;
-}
-
-async function openCast() {
-  const req = castRequest();
-  if (!req) { showCastHelp(); return; }
-  try {
-    const conn = await req.start();
-    // s-a ales sursa „prezentare” în loc de „Proiectează fila”: o închidem și arătăm pașii
-    try { conn.terminate(); } catch (e) { /* ignorăm */ }
-    showCastHelp();
-  } catch (e) {
-    console.info('[Cast]', e.name, e.message);
-    // dialog închis normal (inclusiv după „Proiectează fila” sau „Stop”): nimic de făcut
-    if (e.name === 'AbortError') return;
-    // altfel (niciun dispozitiv găsit încă, dialog refuzat…): spunem de ce și arătăm pașii
-    setStatus(T('Fereastra Cast nu s-a putut deschide ({0}). Folosește pașii afișați.', e.name), 'err');
-    showCastHelp();
-  }
 }
 
 // ---------------- acord ----------------
@@ -614,7 +582,7 @@ function bindUI() {
   $('btnRtl').onclick = () => connect('rtl');
   $('btnAirspy').onclick = () => connect('airspy');
   $('btnStop').onclick = () => disconnect();
-  $('btnCast').onclick = openCast;
+  $('btnCast').onclick = showCastHelp;
   $('castClose').onclick = () => $('castDlg').close();
 
   $('stepUp').onclick = () => setFreq(cfg.freq + cfg.step, { snap: true });
@@ -847,7 +815,6 @@ function startDemo() {
       .then((reg) => reg.update())
       .catch(() => {});
   }
-  castRequest(); // pornește din timp căutarea boxelor/dispozitivelor Cast
   if (!navigator.usb) setStatus(T('Acest browser nu suportă WebUSB. Folosește Google Chrome sau Edge pe desktop.'), 'err');
   if (DEMO) startDemo();
 })();

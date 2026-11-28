@@ -2,7 +2,7 @@
 
 [Română](README.ro.md)
 
-Current version: **0.6.3** – see [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.6.4** – see [CHANGELOG.md](CHANGELOG.md).
 
 Stereo FM radio with RDS, right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
 over WebUSB. All processing (FM demodulation, stereo and RDS decoding, spectrum) runs locally in the browser – there is
@@ -27,7 +27,7 @@ The interface is available in English and Romanian (automatic from the browser l
 - Bands: 87.5–108 MHz, 76–95 MHz (Japan), 65.8–74 MHz (OIRT)
 - Keys: ← / → step, Shift+← / Shift+→ search, M = mute
 - Mouse wheel: on the frequency/spectrum changes station, on Volume ±5% (Shift: ±1%), on Gain one step
-- **🔊 Cast to speaker**: send the sound to a Google Nest speaker, speaker group or Chromecast (Chrome's *Cast tab*)
+- **🔊 Cast to speaker**: shows how to send the sound to a Google Nest speaker, speaker group or Chromecast with Chrome's *Cast tab*
 
 ## Project layout
 
