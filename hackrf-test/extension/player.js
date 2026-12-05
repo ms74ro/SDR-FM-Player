@@ -5,7 +5,7 @@ import { HackRf, splitGain } from './hackrf.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.7.5-hackrf.1';
+export const APP_VERSION = '0.7.5-hackrf.2';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -814,9 +814,9 @@ async function connect(which) {
   } catch (e) {
     setStatus(e.name === 'NotFoundError' ? T('Niciun dispozitiv selectat.') : explain(e), e.name === 'NotFoundError' ? '' : 'err');
     // HackRF negăsit: la prima încercare cerem ID-ul USB (VID:PID), pentru modele pe care playerul nu le cunoaște încă
-    if (which === 'hackrf' && e.name === 'NotFoundError' && !cfg.hackrfUsbId && !cfg.hackrfIdAsked) {
-      cfg.hackrfIdAsked = true; saveCfg();
-      const v = prompt(T('Nu a fost ales niciun HackRF. Dacă ai un model care nu apare în listă (de ex. HackRF Pro), introdu ID-ul lui USB (VID:PID, ex. 1d50:6089). Îl găsești în Manager dispozitive → proprietățile HackRF-ului → Detalii → ID-uri hardware (USB\\VID_xxxx&PID_xxxx). Lasă gol ca să renunți.'), '');
+    // (întrebarea revine la fiecare încercare eșuată, până când se introduce un ID)
+    if (which === 'hackrf' && e.name === 'NotFoundError' && !cfg.hackrfUsbId) {
+      const v = prompt(T('Nu a fost ales niciun HackRF. Dacă ai un model care nu apare în listă (de ex. HackRF Pro), introdu ID-ul lui USB (VID:PID, ex. 1d50:6089). Îl găsești în Manager dispozitive → proprietățile HackRF-ului → Detalii → ID-uri hardware (USB\\VID_xxxx&PID_xxxx). Lasă gol ca să renunți; te voi întreba din nou la următoarea încercare, până introduci un ID (îl poți scrie și în câmpul „ID USB HackRF”).'), '');
       if (v && USB_ID_RE.test(v)) {
         cfg.hackrfUsbId = v.trim().toLowerCase(); saveCfg();
         $('hackrfId').value = cfg.hackrfUsbId;

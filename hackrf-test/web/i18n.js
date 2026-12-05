@@ -108,8 +108,8 @@ const EN = {
   'Conectează un RTL-SDR, Airspy sau HackRF pentru a începe.': 'Connect an RTL-SDR, Airspy or HackRF to start.',
   'ID USB HackRF (opțional)': 'HackRF USB ID (optional)',
   'Opțional: ID-ul USB (VID:PID) al HackRF-ului, dacă modelul tău nu apare în lista de dispozitive': 'Optional: the USB ID (VID:PID) of your HackRF, if your model does not appear in the device list',
-  'Nu a fost ales niciun HackRF. Dacă ai un model care nu apare în listă (de ex. HackRF Pro), introdu ID-ul lui USB (VID:PID, ex. 1d50:6089). Îl găsești în Manager dispozitive → proprietățile HackRF-ului → Detalii → ID-uri hardware (USB\\VID_xxxx&PID_xxxx). Lasă gol ca să renunți.':
-    'No HackRF was chosen. If you have a model that is not in the list (e.g. HackRF Pro), enter its USB ID (VID:PID, e.g. 1d50:6089). You can find it in Device Manager → the HackRF properties → Details → Hardware Ids (USB\\VID_xxxx&PID_xxxx). Leave empty to skip.',
+  'Nu a fost ales niciun HackRF. Dacă ai un model care nu apare în listă (de ex. HackRF Pro), introdu ID-ul lui USB (VID:PID, ex. 1d50:6089). Îl găsești în Manager dispozitive → proprietățile HackRF-ului → Detalii → ID-uri hardware (USB\\VID_xxxx&PID_xxxx). Lasă gol ca să renunți; te voi întreba din nou la următoarea încercare, până introduci un ID (îl poți scrie și în câmpul „ID USB HackRF”).':
+    'No HackRF was chosen. If you have a model that is not in the list (e.g. HackRF Pro), enter its USB ID (VID:PID, e.g. 1d50:6089). You can find it in Device Manager → the HackRF properties → Details → Hardware Ids (USB\\VID_xxxx&PID_xxxx). Leave empty to skip; I will ask again on the next attempt until an ID is entered (you can also type it in the "HackRF USB ID" field).',
   'ID USB salvat ({0}). Apasă din nou „{1}”.': 'USB ID saved ({0}). Press "{1}" again.',
   'ID USB salvat ({0}).': 'USB ID saved ({0}).',
   'ID USB personalizat șters.': 'Custom USB ID removed.',

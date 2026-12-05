@@ -12,7 +12,7 @@ Deschide **https://ms74ro.github.io/SDR-Radio-Player/hackrf-test/** în Chrome s
 
 1. Apasă **Conectează HackRF** și alege dispozitivul din lista Chrome. Filtrul acceptă orice dispozitiv cu producătorul HackRF (`1d50`), deci și modelele noi.
 2. Bara de jos arată ce a găsit playerul, de exemplu `HackRF One (1d50:6089, board 2, 2024.02.1)`. **Trimite-mi acea linie**, indiferent dacă merge sau nu.
-3. Dacă nu apare niciun HackRF în listă, playerul te întreabă o dată **ID-ul USB** (VID:PID). Îl găsești în Manager dispozitive → HackRF → Detalii → *ID-uri hardware* (`USB\VID_xxxx&PID_xxxx`). Îl poți introduce oricând și în câmpul **ID USB HackRF (opțional)**.
+3. Dacă nu apare niciun HackRF în listă, playerul te întreabă **ID-ul USB** (VID:PID) la fiecare încercare eșuată, până îl introduci. Îl găsești în Manager dispozitive → HackRF → Detalii → *ID-uri hardware* (`USB\VID_xxxx&PID_xxxx`). Câmpul e vizibil mereu, chiar înainte de conectare; îl poți completa și direct, în câmpul **ID USB HackRF (opțional)**.
 4. Încearcă FM (acordează pe un post puternic) și DAB+ (butonul **DAB+**, apoi **Scanează canalele**).
 
 Pe Windows, HackRF trebuie să folosească driverul **WinUSB** (Zadig → *HackRF* → WinUSB). Închide SDR#, SDR++ etc. înainte.
@@ -29,7 +29,7 @@ Cursorul **Câștig** reglează totalul în dB (0–102) și îl împarte singur
 | `extension/hackrf.js` | **nou**: driverul WebUSB HackRF (comenzi libhackrf, BSD-3-Clause) |
 | `extension/dsp-worker.js`, `dab-worker.js` | eșantioane int8 (cu semn) pentru HackRF |
 | `extension/player.*`, `i18n.js` | buton, câștig LNA/VGA/AMP, câmp ID USB |
-| `extension/manifest.json`, `_locales` | nume „SDR Radio Player (HackRF test)”, versiune `0.7.5.1` |
+| `extension/manifest.json`, `_locales` | nume „SDR Radio Player (HackRF test)”, versiune `0.7.5.2` |
 | `build-web.ps1` | generează `web/` din `extension/`, separat de build-ul principal |
 
 `web/` se publică automat pe GitHub Pages la `/hackrf-test/`. Extensia din `extension/` se încarcă ca de obicei (*Load unpacked*), dar nu e necesară.
