@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <title>SDR Radio Player · HackRF test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#161b22">
+  <link rel="apple-touch-icon" href="icons/icon192.png">  <link rel="stylesheet" href="player.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="28" height="28">
+      <span>SDR Radio Player <small class="tag">HackRF test</small></span>
+    </div>
+    <div class="conn">
+      <button id="btnRtl" class="btn primary">Conectează RTL-SDR</button>
+      <button id="btnAirspy" class="btn primary">Conectează Airspy</button>
+      <button id="btnHackrf" class="btn primary">Conectează HackRF</button>
+      <button id="btnCast" class="btn" title="Cum trimiți sunetul pe o boxă Google Nest sau pe Chromecast">🔊 Pe boxă</button>
+      <button id="btnStop" class="btn" disabled>Oprește</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="radio">
+      <div class="modes" role="tablist">
+        <button class="mode-btn" data-mode="fm" role="tab">FM</button>
+        <button class="mode-btn" data-mode="dab" role="tab">DAB+</button>
+      </div>
+      <div class="display">
+        <div class="display-top">
+          <span id="devInfo" class="dev">Nicio sursă conectată</span>
+          <span class="badges">
+            <span id="taBadge" class="badge warn" title="Anunț de trafic în curs">TA</span>
+            <span id="tpBadge" class="badge" title="Post cu informații de trafic">TP</span>
+            <span id="rdsBadge" class="badge" title="Semnal RDS decodat">RDS</span>
+            <span id="stereoBadge" class="badge">STEREO</span>
+          </span>
+        </div>
+        <div class="freq-row">
+          <input id="freqInput" class="freq" type="text" inputmode="decimal" spellcheck="false" value="100.00" aria-label="Frecvență (MHz)">
+          <span id="freqUnit" class="unit">MHz</span>
+        </div>
+        <div id="psText" class="ps" data-no-i18n>&nbsp;</div>
+        <div id="rtText" class="rt" data-no-i18n>&nbsp;</div>
+        <div class="rds-info" data-no-i18n><span id="ptyText"></span><span id="ctText"></span><span id="piText"></span></div>
+        <div class="meter-row">
+          <div class="meter"><div id="meterBar"></div></div>
+          <span id="snrText" class="snr">— dB</span>
+        </div>
+      </div>
+
+      <div class="tune">
+        <button id="seekDown" class="btn tbtn" title="Caută în jos (Shift+←)">⏮</button>
+        <button id="stepDown" class="btn tbtn" title="Pas în jos (←)">−</button>
+        <button id="stepUp" class="btn tbtn" title="Pas în sus (→)">+</button>
+        <button id="seekUp" class="btn tbtn" title="Caută în sus (Shift+→)">⏭</button>
+      </div>
+
+      <div class="controls">
+        <label class="ctl vol" id="volumeRow" title="Rotița mouse-ului: ±5% (cu Shift: ±1%)">
+          <span>Volum</span>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="0.3">
+          <span id="volumeText" class="val">30%</span>
+          <button id="muteBtn" class="btn small" title="Mut (M)">🔊</button>
+        </label>
+        <label class="ctl" id="gainRow" title="Rotița mouse-ului: un pas de câștig">
+          <span>Câștig</span>
+          <input id="gain" type="range" min="0" max="28" step="1" value="16">
+          <span id="gainText" class="val">—</span>
+        </label>
+        <label class="chk agc-row"><input id="gainAuto" type="checkbox"> AGC automat</label>
+        <label class="sel hackrf-only" title="Opțional: ID-ul USB (VID:PID) al HackRF-ului, dacă modelul tău nu apare în lista de dispozitive">ID USB HackRF (opțional)
+          <input id="hackrfId" type="text" placeholder="1d50:6089" maxlength="9" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="chk hackrf-only" title="Amplificatorul RF al HackRF (+14 dB), util doar la semnale foarte slabe"><input id="hackrfAmp" type="checkbox"> Amplificator RF (+14 dB)</label>
+        <label class="chk fm-only"><input id="stereo" type="checkbox" checked> Stereo</label>
+        <label class="sel dab-only">Canal DAB
+          <select id="dabChannel"></select>
+        </label>
+        <button id="dabScan" class="btn dab-only scan-btn" title="Caută ansamblurile DAB pe toate canalele din Banda III (circa 1–2 minute)">Scanează canalele</button>
+        <label class="sel fm-only">Deemfază
+          <select id="deemph">
+            <option value="50">50 µs (Europa)</option>
+            <option value="75">75 µs (SUA)</option>
+            <option value="0">oprită</option>
+          </select>
+        </label>
+        <label class="sel fm-only">Pas
+          <select id="step">
+            <option value="50000">50 kHz</option>
+            <option value="100000">100 kHz</option>
+            <option value="200000">200 kHz</option>
+          </select>
+        </label>
+        <label class="sel fm-only">Bandă
+          <select id="band">
+            <option value="eu">87.5–108 MHz</option>
+            <option value="jp">76–95 MHz (Japonia)</option>
+            <option value="oirt">65.8–74 MHz (OIRT)</option>
+          </select>
+        </label>
+        <label class="sel">Limbă
+          <select id="lang">
+            <option value="auto">Automat</option>
+            <option value="ro">Română</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label class="sel rtl-only">Corecție ppm
+          <input id="ppm" type="number" min="-200" max="200" step="1" value="0">
+        </label>
+        <label class="chk airspy-only"><input id="invert" type="checkbox"> Inversează spectrul</label>
+        <label class="switch-row ext-only" title="Oprit: playerul se deschide în fereastră proprie. Pornit: într-un tab. Se aplică la următorul click pe iconița extensiei.">
+          <input id="openInTab" class="switch" type="checkbox" role="switch"> Deschide în tab
+        </label>
+      </div>
+    </section>
+
+    <section class="presets">
+      <div class="presets-head">
+        <h2 id="presetsTitle">Posturi salvate</h2>
+        <div class="presets-actions">
+          <button id="importPresets" class="btn small fm-only" title="Încarcă posturi dintr-un fișier .json">⤒ Import</button>
+          <button id="exportPresets" class="btn small fm-only" title="Salvează posturile într-un fișier .json">⤓ Export</button>
+          <button id="savePreset" class="btn small fm-only">★ Salvează postul curent</button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div id="presetList" class="preset-list" data-no-i18n></div>
+    </section>
+
+    <section class="scope">
+      <canvas id="spectrum"></canvas>
+      <canvas id="waterfall"></canvas>
+      <div class="scope-hint fm-only">Click pe spectru pentru acord · rotița mouse-ului schimbă frecvența</div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="status" class="status">Conectează un RTL-SDR, Airspy sau HackRF pentru a începe.</span>
+    <span class="credit">v<span id="appVersion"></span> · © 2026 <a href="https://github.com/ms74ro/SDR-Radio-Player" target="_blank" rel="noopener">ms74ro</a></span>
+  </footer>
+
+  <dialog id="castDlg" class="dlg" data-no-i18n>
+    <div id="castBody"></div>
+    <div class="dlg-actions"><button id="castClose" class="btn primary">OK</button></div>
+  </dialog>
+
+  <script type="module" src="player.js"></script>
+</body>
+</html>

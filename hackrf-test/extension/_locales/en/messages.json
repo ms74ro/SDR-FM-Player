@@ -1,0 +1,8 @@
+{
+  "appName": {
+    "message": "SDR Radio Player (HackRF test)"
+  },
+  "appDesc": {
+    "message": "EXPERIMENTAL copy of SDR Radio Player with HackRF support (One, Pro, Jawbreaker, rad1o). FM with RDS and DAB+ with RTL-SDR, Airspy or HackRF over WebUSB."
+  }
+}

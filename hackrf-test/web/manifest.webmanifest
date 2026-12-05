@@ -1,0 +1,16 @@
+{
+  "name": "SDR Radio Player (HackRF test)",
+  "short_name": "SDR Radio HackRF",
+  "description": "FM (RDS) and DAB+ radio in the browser, using an RTL-SDR or Airspy over WebUSB.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#161b22",
+  "icons": [
+    { "src": "icons/icon192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
