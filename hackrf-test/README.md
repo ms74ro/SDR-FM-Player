@@ -1,39 +1,38 @@
 # HackRF test (experimental)
 
-Copie **separată și experimentală** a SDR Radio Player cu suport pentru **HackRF** (One, Pro, Jawbreaker, rad1o).
-Versiunea principală (`sdr-radio-player/`, `sdr-radio-player-web/`) nu a fost modificată. Dacă HackRF merge,
-modificările se unesc în aplicația principală.
+[Română](README.ro.md)
 
-*A separate, experimental copy of SDR Radio Player with HackRF support. The main app is untouched; if HackRF works, the changes get merged into it.*
+A **separate, experimental copy** of SDR Radio Player with **HackRF** support (One, Pro, Jawbreaker, rad1o).
+The main app (`sdr-radio-player/`, `sdr-radio-player-web/`) is untouched. If HackRF works, these changes get merged into it.
 
-## Încearcă-l
+## Try it
 
-Deschide **https://ms74ro.github.io/SDR-Radio-Player/hackrf-test/** în Chrome sau Edge (se poate și instala, ca aplicație separată de cea principală).
+Open **https://ms74ro.github.io/SDR-Radio-Player/hackrf-test/** in Chrome or Edge. It can also be installed as an app, separate from the main one.
 
-1. Apasă **Conectează HackRF** și alege dispozitivul din lista Chrome. Filtrul acceptă orice dispozitiv cu producătorul HackRF (`1d50`), deci și modelele noi.
-2. Bara de jos arată ce a găsit playerul, de exemplu `HackRF One (1d50:6089, board 2, 2024.02.1)`. **Trimite-mi acea linie**, indiferent dacă merge sau nu.
-3. Dacă nu apare niciun HackRF în listă, playerul te întreabă o dată **ID-ul USB** (VID:PID). Îl găsești în Manager dispozitive → HackRF → Detalii → *ID-uri hardware* (`USB\VID_xxxx&PID_xxxx`). Îl poți introduce oricând și în câmpul **ID USB HackRF (opțional)**.
-4. Încearcă FM (acordează pe un post puternic) și DAB+ (butonul **DAB+**, apoi **Scanează canalele**).
+1. Press **Connect HackRF** and pick the device in Chrome's list. The filter accepts any device from the HackRF vendor (`1d50`), so newer models show up too.
+2. The status bar shows what the player found, for example `HackRF One (1d50:6089, board 2, 2024.02.1)`. **Please send me that line**, whether it works or not.
+3. If no HackRF shows up in the list, the player asks once for the **USB ID** (VID:PID). You can find it in Device Manager → HackRF → Details → *Hardware Ids* (`USB\VID_xxxx&PID_xxxx`). You can also type it any time in the **HackRF USB ID (optional)** field.
+4. Try FM (tune to a strong station) and DAB+ (the **DAB+** button, then **Scan channels**).
 
-Pe Windows, HackRF trebuie să folosească driverul **WinUSB** (Zadig → *HackRF* → WinUSB). Închide SDR#, SDR++ etc. înainte.
+On Windows the HackRF must use the **WinUSB** driver (Zadig → *HackRF* → WinUSB). Close SDR#, SDR++ and similar programs first.
 
-## Câștig
+## Gain
 
-Cursorul **Câștig** reglează totalul în dB (0–102) și îl împarte singur între VGA (0–62 dB) și LNA (0–40 dB). Amplificatorul RF de 14 dB e o bifă separată
-(doar pentru semnale foarte slabe). HackRF nu are AGC. Pornește cu 36 dB și ajustează după ureche; dacă apar „fantome” sau sunet distorsionat, scade.
+The **Gain** slider sets the total in dB (0–102) and splits it automatically between VGA (0–62 dB) and LNA (0–40 dB). The 14 dB RF amplifier is a separate checkbox
+(only for very weak signals). HackRF has no AGC. It starts at 36 dB; adjust by ear and lower it if you hear ghost stations or distortion.
 
-## Ce e diferit față de aplicația principală
+## What differs from the main app
 
-| Fișier | Schimbare |
+| File | Change |
 |---|---|
-| `extension/hackrf.js` | **nou**: driverul WebUSB HackRF (comenzi libhackrf, BSD-3-Clause) |
-| `extension/dsp-worker.js`, `dab-worker.js` | eșantioane int8 (cu semn) pentru HackRF |
-| `extension/player.*`, `i18n.js` | buton, câștig LNA/VGA/AMP, câmp ID USB |
-| `extension/manifest.json`, `_locales` | nume „SDR Radio Player (HackRF test)”, versiune `0.7.5.1` |
-| `build-web.ps1` | generează `web/` din `extension/`, separat de build-ul principal |
+| `extension/hackrf.js` | **new**: WebUSB HackRF driver (libhackrf commands, BSD-3-Clause) |
+| `extension/dsp-worker.js`, `dab-worker.js` | signed 8-bit (int8) samples for HackRF |
+| `extension/player.*`, `i18n.js` | button, LNA/VGA/AMP gain, USB ID field |
+| `extension/manifest.json`, `_locales` | name "SDR Radio Player (HackRF test)", version `0.7.5.1` |
+| `build-web.ps1` | builds `web/` from `extension/`, separately from the main build |
 
-`web/` se publică automat pe GitHub Pages la `/hackrf-test/`. Extensia din `extension/` se încarcă ca de obicei (*Load unpacked*), dar nu e necesară.
+`web/` is published automatically on GitHub Pages at `/hackrf-test/`. The extension in `extension/` loads as usual (*Load unpacked*), but it is not required.
 
-## Starea testelor
+## Test status
 
-Testat doar cu un **HackRF simulat** (comenzi USB verificate octet cu octet, DAB+ decodat din eșantioane int8). **Netestat pe un aparat real.**
+Tested only with a **simulated HackRF** (USB commands checked byte by byte, DAB+ decoded from int8 samples). **Not tested on real hardware yet.**
